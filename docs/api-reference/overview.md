@@ -6,13 +6,15 @@ For the step-by-step integration flow, see [Integration Lifecycle](../getting-st
 For payload details, see [Consent Model](../getting-started/consent-model.md).
 
 Interactive documentation (Swagger UI):
-- **Production**: https://headless-api.axeptio.tech/mobile/docs
-- **Staging**: https://staging-api.axeptio.tech/mobile/docs
+
+- **Production**: <https://headless-api.axeptio.tech/mobile/docs>
+- **Staging**: <https://staging-api.axeptio.tech/mobile/docs>
 
 Raw OpenAPI specs:
-- Production JSON: https://headless-api.axeptio.tech/mobile/swagger.json
-- Staging JSON: https://staging-api.axeptio.tech/mobile/swagger.json
-- Widget API: https://staging-api.axeptio.tech/mobile/swagger/widget.json
+
+- Production JSON: <https://headless-api.axeptio.tech/mobile/swagger.json>
+- Staging JSON: <https://staging-api.axeptio.tech/mobile/swagger.json>
+- Widget API: <https://staging-api.axeptio.tech/mobile/swagger/widget.json>
 
 > **The published spec is not always right.** Where the OpenAPI document and the live API disagree,
 > this page follows the live API. Two known spec errors: `GET /mobile/auth/me` is documented as
@@ -23,10 +25,10 @@ Raw OpenAPI specs:
 
 ## Base URLs
 
-| Environment | Base URL | When to use |
-|-------------|----------|-------------|
-| Production | `https://headless-api.axeptio.tech` | Live apps, real consent data |
-| Staging | `https://staging-api.axeptio.tech` | Testing, development, experiments |
+| Environment | Base URL                            | When to use                       |
+| ----------- | ----------------------------------- | --------------------------------- |
+| Production  | `https://headless-api.axeptio.tech` | Live apps, real consent data      |
+| Staging     | `https://staging-api.axeptio.tech`  | Testing, development, experiments |
 
 The base URL is the host only. Paths on this page are shown in full, including their prefix — most carry `/mobile`, while `/public/geolocation/{projectId}` and `/api/health` do not. Do not append `/mobile` to the base URL.
 
@@ -38,7 +40,7 @@ The base URL is the host only. Paths on this page are shown in full, including t
 
 Almost every endpoint requires a Bearer token in the `Authorization` header:
 
-```
+```text
 Authorization: Bearer YOUR_API_TOKEN
 ```
 
@@ -53,16 +55,23 @@ See [Get your credentials](../getting-started/credentials.md) for how to obtain 
 
 ## Rate limits
 
-Rate limits are applied per project, based on your tier. When you exceed them, the API returns `429 Too Many Requests` with a `Retry-After` header. Implement exponential backoff in your client.
+Rate limits are applied per project, per minute, based on your tier. When you exceed them, the API returns `429 Too Many Requests` with a `Retry-After` header. Implement exponential backoff in your client.
+
+| Tier       | Requests per minute |
+| ---------- | ------------------- |
+| Free       | 100                 |
+| Test       | 100                 |
+| Pro        | 1,000               |
+| Enterprise | 10,000              |
 
 Every `/mobile/*` response carries the current budget:
 
-| Header | Meaning |
-|--------|---------|
-| `X-RateLimit-Limit` | Requests allowed per minute for your tier |
-| `X-RateLimit-Remaining` | Requests left in the current window |
-| `X-RateLimit-Reset` | When the window resets |
-| `Retry-After` | On `429` only: seconds to wait before retrying |
+| Header                  | Meaning                                        |
+| ----------------------- | ---------------------------------------------- |
+| `X-RateLimit-Limit`     | Requests allowed per minute for your tier      |
+| `X-RateLimit-Remaining` | Requests left in the current window            |
+| `X-RateLimit-Reset`     | When the window resets                         |
+| `Retry-After`           | On `429` only: seconds to wait before retrying |
 
 `GET /public/geolocation/{projectId}` is not rate limited.
 
@@ -72,7 +81,7 @@ Every `/mobile/*` response carries the current budget:
 
 ### Validate your token
 
-```
+```text
 GET /mobile/auth/me
 ```
 
@@ -97,16 +106,18 @@ Confirms that your Bearer token is valid and returns the associated project and 
 
 ### Fetch project configuration
 
-```
+```text
 GET /mobile/configurations/{projectId}
 ```
 
 Returns the configurations in your project (language, region, flow type, Google Consent Mode settings), identifies the default one, and carries project-level branding and native-screen copy.
 
 **Path parameters:**
+
 - `projectId`: Your project identifier (24-char hex). See [Identifiers](../getting-started/identifiers.md#projectid).
 
 **Query parameters (all optional):**
+
 - `lang`: Two-letter language code for the localized `screens` copy. Falls back to English silently.
 - `platform`: `ios`, `android`, … — returns a platform-optimized payload.
 - `version`: Your app version, for feature-flag support.
@@ -159,16 +170,17 @@ Returns the configurations in your project (language, region, flow type, Google 
 
 **Field notes:**
 
-| Field | Description |
-|-------|-------------|
-| `primaryColor` | Project brand colour, for native UIs |
-| `isDomainRestrictionEnabled`, `verifiedDomains` | Web domain allow-listing; not applicable to native apps |
-| `configurations[].identifier` | The `configId`. A 24-char hex ObjectId, **not** a human-readable slug |
-| `configurations[].flowType` | `brands` (standard Axeptio flow) or `tcf` (IAB TCF flow) |
-| `configurations[].googleConsentMode` | Back-office Google Consent Mode display settings for this configuration |
-| `configurations[].policyUrl`, `cookieStatementUrl` | Links to show in your UI; may be `null` |
-| `defaultConfigId` | The configuration to use when you have no better signal |
-| `screens.att`, `screens.permissions` | Ready-made copy and gradient for native ATT / permissions pre-prompts |
+| Field                                              | Description                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `primaryColor`                                     | Project brand colour, for native UIs                                                                                                 |
+| `isDomainRestrictionEnabled`, `verifiedDomains`    | Web domain allow-listing; not applicable to native apps                                                                              |
+| `configurations[].identifier`                      | The `configId`. A 24-char hex ObjectId, **not** a human-readable slug                                                                |
+| `configurations[].flowType`                        | `brands` (standard Axeptio flow) or `tcf` (IAB TCF flow)                                                                             |
+| `configurations[].country`                         | The country code (`FR`), or an array of codes for a multi-country configuration. `"Unknown"` when the back office has no valid value |
+| `configurations[].googleConsentMode`               | Back-office Google Consent Mode display settings for this configuration                                                              |
+| `configurations[].policyUrl`, `cookieStatementUrl` | Links to show in your UI; may be `null`                                                                                              |
+| `defaultConfigId`                                  | The configuration to use when you have no better signal                                                                              |
+| `screens.att`, `screens.permissions`               | Ready-made copy and gradient for native ATT / permissions pre-prompts                                                                |
 
 Use the `defaultConfigId` value as the `configId` in consent submission and retrieval endpoints. See [Identifiers: configId](../getting-started/identifiers.md#configid). To pick a configuration from the user's location instead, see [Geolocation](geolocation.md).
 
@@ -176,16 +188,18 @@ Use the `defaultConfigId` value as the `configId` in consent submission and retr
 
 ### Fetch vendors
 
-```
+```text
 GET /mobile/vendors/{projectId}
 ```
 
 Returns all vendors configured for your project, with categories and image URLs.
 
 **Path parameters:**
+
 - `projectId`: Your project identifier
 
 **Query parameters:**
+
 - `lang` (optional): Language for the localized vendor texts.
 
 **Response:**
@@ -227,28 +241,28 @@ Returns all vendors configured for your project, with categories and image URLs.
 
 **Field notes:**
 
-| Field | Description |
-|-------|-------------|
-| `id` | 24-char hex ObjectId. **Not** the key to use in `preferences.vendors` |
-| `name` | The vendor slug (e.g. `googletagmanager`). **This is the key to use in `preferences.vendors`** — see [Consent Model](../getting-started/consent-model.md#preferencesvendors) |
-| `iabId` | IAB TCF vendor ID, or `null` for non-IAB vendors |
-| `title` | Display name for your UI |
-| `description`, `longDescription` | Short and long copy, localized |
-| `category`, `categories` | Comma-joined string and array form of the vendor's categories |
-| `type` | Machine-readable category slugs (e.g. `functional, tag_management`) |
-| `domain`, `policyUrl` | Vendor website and privacy policy |
-| `isAxeptioVendor` | `true` for vendors from the Axeptio catalogue |
-| `image` | Logo URLs: `optimized.small` / `.medium` / `.large`, with `fallbackUrl` |
+| Field                            | Description                                                                                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                             | 24-char hex ObjectId. **Not** the key to use in `preferences.vendors`                                                                                                        |
+| `name`                           | The vendor slug (e.g. `googletagmanager`). **This is the key to use in `preferences.vendors`** — see [Consent Model](../getting-started/consent-model.md#preferencesvendors) |
+| `iabId`                          | IAB TCF vendor ID, or `null` for non-IAB vendors                                                                                                                             |
+| `title`                          | Display name for your UI                                                                                                                                                     |
+| `description`, `longDescription` | Short and long copy, localized                                                                                                                                               |
+| `category`, `categories`         | Comma-joined string and array form of the vendor's categories                                                                                                                |
+| `type`                           | Machine-readable category slugs (e.g. `functional, tag_management`)                                                                                                          |
+| `domain`, `policyUrl`            | Vendor website and privacy policy                                                                                                                                            |
+| `isAxeptioVendor`                | `true` for vendors from the Axeptio catalogue                                                                                                                                |
+| `image`                          | Logo URLs: `optimized.small` / `.medium` / `.large`, with `fallbackUrl`                                                                                                      |
 
 **Related endpoints:**
 
-```
+```text
 GET /mobile/vendors/{projectId}/{configId}
 ```
 
 Vendors for a specific configuration. Same vendor shape, plus `configId` and `configName` at the top level.
 
-```
+```text
 GET /mobile/vendors/{projectId}/categories
 GET /mobile/vendors/{projectId}/{configId}/categories
 ```
@@ -300,7 +314,7 @@ language silently falls back to the configuration's own language, and never retu
 
 ### Generate a user token
 
-```
+```text
 GET /mobile/token
 ```
 
@@ -324,13 +338,14 @@ Tokens do not expire. Generate one per user (or per device) and store it in secu
 
 ### Submit consent
 
-```
+```text
 POST /mobile/consents/{projectId}/{collection}/{configId}
 ```
 
 Records a user's consent choices.
 
 **Path parameters:**
+
 - `projectId`: Your project identifier (24-char hex)
 - `collection`: Consent type: `cookies`, `processings`, `contractsV2`, or its public alias `terms`. See [Consent Model: Collection types](../getting-started/consent-model.md#collection-types).
 - `configId`: Configuration identifier from `GET /mobile/configurations/{projectId}`. See [Identifiers: configId](../getting-started/identifiers.md#configid).
@@ -387,18 +402,18 @@ For the full payload schema (including `googleConsentMode`, `preferences.config`
 
 **Response fields:**
 
-| Field | Description |
-|-------|-------------|
+| Field              | Description                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
 | `consentId`, `_id` | Same value; the unique ID for this consent record (a UUID). The **read** endpoint returns `_id` only |
-| `projectId` | Your project ID |
-| `createdAt` | ISO 8601 timestamp when the consent was recorded |
-| `headers` | Metadata from the HTTP request: IP address, country, user agent |
-| `accept` | The `accept` value you submitted |
-| `collection` | The collection type used in the path |
-| `identifier` | The `configId` used in the path |
-| `token` | The user token (echoes what you sent) |
-| `value` | The `value` field you submitted, or `null` if omitted |
-| `preferences` | The full preferences object you submitted |
+| `projectId`        | Your project ID                                                                                      |
+| `createdAt`        | ISO 8601 timestamp when the consent was recorded                                                     |
+| `headers`          | Metadata from the HTTP request: IP address, country, user agent                                      |
+| `accept`           | The `accept` value you submitted                                                                     |
+| `collection`       | The collection type used in the path                                                                 |
+| `identifier`       | The `configId` used in the path                                                                      |
+| `token`            | The user token (echoes what you sent)                                                                |
+| `value`            | The `value` field you submitted, or `null` if omitted                                                |
+| `preferences`      | The full preferences object you submitted                                                            |
 
 **Validation behavior**: The API requires `accept` (boolean), `token` (non-empty string), and `preferences.vendors` (object with at least one key). It does not validate vendor keys against your configured vendor list. See [Consent Model: API validation behavior](../getting-started/consent-model.md#api-validation-behavior).
 
@@ -410,17 +425,19 @@ For the full payload schema (including `googleConsentMode`, `preferences.config`
 
 ### Retrieve consent
 
-```
+```text
 GET /mobile/client/{projectId}/consents/{token}
 ```
 
 Retrieves stored consent for a user token.
 
 **Path parameters:**
+
 - `projectId`: Your project identifier
 - `token`: The user's consent token (from `GET /mobile/token`)
 
 **Query parameters (both required):**
+
 - `service`: The collection type (e.g. `cookies`; `terms` is the alias for `contractsV2`). **Required.**
 - `identifier`: The configuration identifier (`configId`). **Required.**
 
@@ -441,63 +458,21 @@ The response carries `accept`, `timestamp`, `_id`, `projectId`, `token`, `collec
 
 ### Submit analytics events
 
-```
+```text
 POST /mobile/analytics/evts
 ```
 
-Submits analytics events for compliance reporting and consent interaction tracking.
+Receives the consent and interaction events your app sends. Send a JSON array of 1 to 100 events, up to 100 KB, with `X-Mobile-Platform: headless` so the events are validated. Events use widget names such as `app:open` and `cookies:consent:accept`. Some events can also be emitted by the server when the project's `serverEvents` flag is on.
 
-**Required headers:**
-- `Authorization: Bearer YOUR_API_TOKEN`
-- `Content-Type: application/json`
-- `X-Mobile-Platform: headless` (selects the strict headless event schema below)
+Read [Analytics events](events.md) for the event types, required fields, headers, errors, deprecation dates and server-emitted events.
 
-**Constraints:**
-- Accepts a JSON array of events, or a single event object
-- Maximum 100 events per request
-- Maximum 100KB payload size
-- `POST` only — any other method returns `405`
-- The `projectId` field in events is overridden server-side from your auth context (you cannot submit events for a different project)
-
-**Headless event schema** (applies when you send `X-Mobile-Platform: headless` — every field is required):
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `type` | string | `page_view`, `consent_displayed`, `consent_accepted`, `consent_rejected`, `consent_partial`, `settings_opened`, `category_toggled`, `app_att_authorized`, `app_att_denied` |
-| `timestamp` | string | ISO 8601 |
-| `token` | string | The user's consent token, 10–100 characters |
-| `domain` | string | Your app's identifier (bundle ID or host) |
-| `config` | object | `{ "identifier": "<configId>", "name": …, "language": …, "consentMode": …, "displayMode": … }` — `identifier` is required |
-| `preferences` | object | `{ "enabled": ["vendor_slug"], "disabled": ["vendor_slug"] }` |
-| `userAgent` | string | |
-| `pathname` | string | |
-| `referrer` | string \| null | |
-
-```json
-[
-  {
-    "type": "consent_accepted",
-    "timestamp": "2025-06-01T12:05:00.000Z",
-    "token": "flfvv6d974b9jxwd",
-    "domain": "com.example.myapp",
-    "config": { "identifier": "6859079473219bcbb8435079" },
-    "preferences": { "enabled": ["googletagmanager"], "disabled": ["google_firebase_analytics"] },
-    "userAgent": "MyApp/2.1.0 (iOS 17.0; iPhone)",
-    "pathname": "/checkout",
-    "referrer": null
-  }
-]
-```
-
-**Response:** `{ "success": true, "processed": 1, "timestamp": "…", "batchId": "…", "errors": [] }`. Rejected events are reported per index in `errors[]`.
-
-Without the `X-Mobile-Platform: headless` header a looser schema applies, which also accepts `widget_opened`, `widget_closed`, `vendor_toggled`, `privacy_policy_clicked`, `pagehide` and `pagevisible` event types with a `metadata` object.
+Rate limit: 429 when the project exceeds its per-minute limit for its tier (see [Rate limits](#rate-limits)).
 
 ---
 
 ### Health check
 
-```
+```text
 GET /mobile/health
 ```
 
@@ -521,39 +496,39 @@ To submit multiple consents, call the single-consent endpoint (`POST /mobile/con
 
 ## Error codes
 
-| Code | Meaning | Action |
-|------|---------|--------|
-| `400` | Validation error, or a missing required query parameter | Fix request body or query string; check error message for field details |
-| `401` | Unauthorized | Check Bearer token; use `GET /mobile/auth/me` to validate |
-| `403` | Forbidden — token is valid but not allowed for this project or resource | Confirm the token belongs to the project you are calling |
-| `404` | Not found | Verify projectId, token, and query parameters exist and are correct |
-| `405` | Method not allowed | Check the verb; several endpoints accept `GET` only, and analytics accepts `POST` only |
-| `413` | Payload too large | Keep request bodies at or under 100 KB |
-| `429` | Rate limited | Back off and retry after `Retry-After` seconds |
-| `500` | Server error | Retry with exponential backoff; contact support if persistent |
-| `503` | Upstream unavailable | Retry with exponential backoff |
+| Code  | Meaning                                                                 | Action                                                                                 |
+| ----- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `400` | Validation error, or a missing required query parameter                 | Fix request body or query string; check error message for field details                |
+| `401` | Unauthorized                                                            | Check Bearer token; use `GET /mobile/auth/me` to validate                              |
+| `403` | Forbidden — token is valid but not allowed for this project or resource | Confirm the token belongs to the project you are calling                               |
+| `404` | Not found                                                               | Verify projectId, token, and query parameters exist and are correct                    |
+| `405` | Method not allowed                                                      | Check the verb; several endpoints accept `GET` only, and analytics accepts `POST` only |
+| `413` | Payload too large                                                       | Keep request bodies at or under 100 KB                                                 |
+| `429` | Rate limited                                                            | Back off and retry after `Retry-After` seconds                                         |
+| `500` | Server error                                                            | Retry with exponential backoff; contact support if persistent                          |
+| `503` | Upstream unavailable                                                    | Retry with exponential backoff                                                         |
 
 ---
 
 ## Endpoint summary
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/mobile/auth/me` | Validate Bearer token, get project/tier info |
-| `GET` | `/mobile/configurations/{projectId}` | Fetch project configurations, `defaultConfigId` and native screens |
-| `GET` | `/mobile/vendors/{projectId}` | Fetch all vendors for a project |
-| `GET` | `/mobile/vendors/{projectId}/categories` | Purpose-step categories of the default configuration |
-| `GET` | `/mobile/vendors/{projectId}/{configId}` | Vendors for a specific configuration |
-| `GET` | `/mobile/vendors/{projectId}/{configId}/categories` | Purpose-step categories for a specific configuration |
-| `GET` | `/mobile/token` | Generate a user consent token |
-| `POST` | `/mobile/consents/{projectId}/{collection}/{configId}` | Submit a consent record |
-| `GET` | `/mobile/client/{projectId}/consents/{token}` | Retrieve consent (requires `service` and `identifier` query params) |
-| `GET` | `/mobile/geolocation/{projectId}` | Resolve country, regulation and the applicable configuration — see [Geolocation](geolocation.md) |
-| `GET` | `/public/geolocation/{projectId}[.js]` | Same resolution, unauthenticated — see [Geolocation](geolocation.md) |
-| `GET` | `/mobile/terms/{projectId}/{configId}` | Terms & Conditions content — see [Terms & Conditions](terms.md) |
-| `GET` | `/mobile/terms/{projectId}/{configId}/pdf` | Terms & Conditions PDF — see [Terms & Conditions](terms.md) |
-| `POST` | `/mobile/analytics/evts` | Submit analytics events (requires `X-Mobile-Platform: headless` header) |
-| `GET` | `/mobile/health` | Service health check (Bearer required) |
+| Method | Path                                                   | Description                                                                                      |
+| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `GET`  | `/mobile/auth/me`                                      | Validate Bearer token, get project/tier info                                                     |
+| `GET`  | `/mobile/configurations/{projectId}`                   | Fetch project configurations, `defaultConfigId` and native screens                               |
+| `GET`  | `/mobile/vendors/{projectId}`                          | Fetch all vendors for a project                                                                  |
+| `GET`  | `/mobile/vendors/{projectId}/categories`               | Purpose-step categories of the default configuration                                             |
+| `GET`  | `/mobile/vendors/{projectId}/{configId}`               | Vendors for a specific configuration                                                             |
+| `GET`  | `/mobile/vendors/{projectId}/{configId}/categories`    | Purpose-step categories for a specific configuration                                             |
+| `GET`  | `/mobile/token`                                        | Generate a user consent token                                                                    |
+| `POST` | `/mobile/consents/{projectId}/{collection}/{configId}` | Submit a consent record                                                                          |
+| `GET`  | `/mobile/client/{projectId}/consents/{token}`          | Retrieve consent (requires `service` and `identifier` query params)                              |
+| `GET`  | `/mobile/geolocation/{projectId}`                      | Resolve country, regulation and the applicable configuration — see [Geolocation](geolocation.md) |
+| `GET`  | `/public/geolocation/{projectId}[.js]`                 | Same resolution, unauthenticated — see [Geolocation](geolocation.md)                             |
+| `GET`  | `/mobile/terms/{projectId}/{configId}`                 | Terms & Conditions content — see [Terms & Conditions](terms.md)                                  |
+| `GET`  | `/mobile/terms/{projectId}/{configId}/pdf`             | Terms & Conditions PDF — see [Terms & Conditions](terms.md)                                      |
+| `POST` | `/mobile/analytics/evts`                               | Submit analytics events (requires `X-Mobile-Platform: headless` header)                          |
+| `GET`  | `/mobile/health`                                       | Service health check (Bearer required)                                                           |
 
 ### Not covered here yet
 
@@ -570,4 +545,4 @@ The API also exposes an IAB TCF suite (`/mobile/tcf/decode`, `/mobile/tcf/encode
 - [Geolocation](geolocation.md)
 - [Terms & Conditions](terms.md)
 - [Quick Start](../getting-started/quick-start.md)
-- [React Native Guide](../platform-guides/react-native.md)
+- [React Native Guide](../guides/react-native.md)
