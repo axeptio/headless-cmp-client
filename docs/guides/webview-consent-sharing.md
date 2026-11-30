@@ -45,10 +45,10 @@ See [Identifiers](../getting-started/identifiers.md) for token formats and stora
 
 ## Custom Tab vs. embedded WebView
 
-| Container | Can the host app inject cookies / JS? | Sharing mechanism |
-|-----------|----------------------------------------|-------------------|
-| **Chrome Custom Tab** / `SFSafariViewController` | **No** — it is the system browser, isolated from your app | **URL token only** (`?axeptio_token=`) |
-| **Embedded WebView** (Android WebView / WKWebView) | Yes | URL token *or* cookie/localStorage injection |
+| Container                                          | Can the host app inject cookies / JS?                     | Sharing mechanism                            |
+| -------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| **Chrome Custom Tab** / `SFSafariViewController`   | **No** — it is the system browser, isolated from your app | **URL token only** (`?axeptio_token=`)       |
+| **Embedded WebView** (Android WebView / WKWebView) | Yes                                                       | URL token *or* cookie/localStorage injection |
 
 Because a Custom Tab shares nothing with your app, the **URL token is the only mechanism that works there** — and it is also the simplest option for an embedded WebView. This guide uses the URL-token approach throughout: it covers both containers with one code path. (The native SDKs expose helpers for this — `appendAxeptioTokenToURL` on iOS, `appendAxeptioToken` on Android — but with the headless approach you append the parameter yourself.)
 
@@ -156,4 +156,4 @@ window._axcb.push(function (sdk) {
 - [Consent Model](../getting-started/consent-model.md): payload schema and the `cookies` collection
 - [Identifiers](../getting-started/identifiers.md): projectId, configId, and the user token
 - [React Native Guide](./react-native.md): the example app walkthrough
-- [Multi-Platform Overview](./mobile-integration-reference.md): choosing headless vs. WebView SDKs
+- [Other platforms](./headless-other.md): calling the headless API from React Native, Flutter, Unity or web views

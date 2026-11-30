@@ -23,21 +23,21 @@ When you submit consent via `POST /mobile/consents/{projectId}/cookies/{configId
 
 ### Required fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `accept` | boolean | `true` if the user accepts all or some vendors; `false` if they reject all vendors; can also represent a partial acceptance depending on your UI flow |
-| `token` | string | The user token from `GET /mobile/token` (16-char lowercase alphanumeric) |
-| `preferences.vendors` | object | Keys are vendor **`name` slugs** from your vendor list; values are `true` (accepted) or `false` (rejected). Must have at least one vendor key. |
+| Field                 | Type    | Description                                                                                                                                           |
+| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accept`              | boolean | `true` if the user accepts all or some vendors; `false` if they reject all vendors; can also represent a partial acceptance depending on your UI flow |
+| `token`               | string  | The user token from `GET /mobile/token` (16-char lowercase alphanumeric)                                                                              |
+| `preferences.vendors` | object  | Keys are vendor **`name` slugs** from your vendor list; values are `true` (accepted) or `false` (rejected). Must have at least one vendor key.        |
 
 ### Optional fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `preferences.config` | object | Configuration details; see [`preferences.config`](#preferencesconfig-optional) below |
-| `preferences.googleConsentMode` | object | Google Consent Mode v2 signals (see [Google Consent Mode](#google-consent-mode-v2) section below) |
-| `value` | string or null | Optional pass-through field; max 255 characters. Returned as-is in the consent record. Useful for storing custom metadata. |
-| `timestamp` | string | ISO 8601 time the user made the choice. Defaults to the time the API received the request |
-| `headers` | object | Client metadata; see [`headers`](#headers-optional) below |
+| Field                           | Type           | Description                                                                                                                |
+| ------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `preferences.config`            | object         | Configuration details; see [`preferences.config`](#preferencesconfig-optional) below                                       |
+| `preferences.googleConsentMode` | object         | Google Consent Mode v2 signals (see [Google Consent Mode](#google-consent-mode-v2) section below)                          |
+| `value`                         | string or null | Optional pass-through field; max 255 characters. Returned as-is in the consent record. Useful for storing custom metadata. |
+| `timestamp`                     | string         | ISO 8601 time the user made the choice. Defaults to the time the API received the request                                  |
+| `headers`                       | object         | Client metadata; see [`headers`](#headers-optional) below                                                                  |
 
 ### Size limits
 
@@ -55,6 +55,7 @@ field must be 255 characters or fewer.
 #### `preferences.vendors`
 
 An object where:
+
 - **Key**: the vendor's **`name`** field from `GET /mobile/vendors/{projectId}` — a slug such as
   `googletagmanager` or `google_firebase_analytics`. **Not** the vendor's `id` (the 24-char hex
   ObjectId), and not a display title.
@@ -76,7 +77,7 @@ Example:
 > widget that reads a shared consent, matches on the `name` slug. Send an `id`, a display title, or
 > an invented key and the consent is recorded but effectively invisible: the widget will not
 > recognise the user's choices and will prompt them again. See
-> [WebView consent sharing](../platform-guides/webview-consent-sharing.md).
+> [WebView consent sharing](../guides/webview-consent-sharing.md).
 
 > **Important**: This object must not be empty. Every consent submission must include at least one vendor key.
 
@@ -103,14 +104,14 @@ Additional configuration metadata:
 }
 ```
 
-| Field | Description |
-|-------|-------------|
-| `name` | The configuration's back-office name |
-| `identifier` | The `configId` (24-char hex ObjectId) |
-| `language` | Language the consent UI was shown in |
-| `consentMode` | How consent was collected, e.g. `opt-in` |
-| `displayMode` | How the UI was presented, e.g. `banner` |
-| `tag` | Free-form version tag for your own UI |
+| Field           | Description                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | The configuration's back-office name                                                                                             |
+| `identifier`    | The `configId` (24-char hex ObjectId)                                                                                            |
+| `language`      | Language the consent UI was shown in                                                                                             |
+| `consentMode`   | How consent was collected, e.g. `opt-in`                                                                                         |
+| `displayMode`   | How the UI was presented, e.g. `banner`                                                                                          |
+| `tag`           | Free-form version tag for your own UI                                                                                            |
 | `mobileContext` | `platform`, `offline` (boolean), `syncBatch` (for queued offline submissions), `networkType` (`wifi` \| `cellular` \| `unknown`) |
 
 If omitted, the API uses the configuration from the endpoint path (`{configId}`).
@@ -168,6 +169,7 @@ Google Consent Mode v2 signals. See [Google Consent Mode v2](#google-consent-mod
 #### `value` (optional)
 
 A pass-through string field (max 255 characters) or `null`. The API stores and returns it as-is in the consent record. Useful for:
+
 - Storing custom metadata (e.g. a session ID, campaign code)
 - Tracking integration points
 - A/B testing UI variants
@@ -226,18 +228,18 @@ When you **submit** consent, the API returns:
 
 ### Response fields
 
-| Field | Description |
-|-------|-------------|
+| Field              | Description                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
 | `consentId`, `_id` | Same value; the unique ID for this consent record (a UUID). Only `_id` is present when reading a consent back |
-| `projectId` | Your project ID |
-| `createdAt` | ISO 8601 timestamp when the consent was recorded |
-| `headers` | Metadata from the HTTP request: IP address, country, user agent |
-| `accept` | The `accept` value you submitted |
-| `collection` | The collection type: `cookies`, `processings`, `terms` / `contractsV2` |
-| `identifier` | The configuration identifier (`configId`) used |
-| `token` | The user token (echoes what you sent) |
-| `value` | The `value` field you submitted (or `null` if not provided) |
-| `preferences` | The full preferences object you submitted, including vendors and googleConsentMode |
+| `projectId`        | Your project ID                                                                                               |
+| `createdAt`        | ISO 8601 timestamp when the consent was recorded                                                              |
+| `headers`          | Metadata from the HTTP request: IP address, country, user agent                                               |
+| `accept`           | The `accept` value you submitted                                                                              |
+| `collection`       | The collection type: `cookies`, `processings`, `terms` / `contractsV2`                                        |
+| `identifier`       | The configuration identifier (`configId`) used                                                                |
+| `token`            | The user token (echoes what you sent)                                                                         |
+| `value`            | The `value` field you submitted (or `null` if not provided)                                                   |
+| `preferences`      | The full preferences object you submitted, including vendors and googleConsentMode                            |
 
 ### Reading a consent back
 
@@ -270,30 +272,30 @@ When you **submit** consent, the API returns:
 
 The `POST /mobile/consents/{projectId}/{collection}/{configId}` endpoint supports different collection types:
 
-| Collection | Purpose | When to use |
-|------------|---------|-------------|
-| `cookies` | Cookie consent (most common) | Default consent type for website/app cookie preferences |
-| `processings` | GDPR legal basis / data processing consent | When you need to track legal basis for data processing (contract, legitimate interest, etc.) |
-| `terms` | Terms & Conditions acceptance | The public name for `contractsV2`. Use this in new integrations — see [Terms & Conditions](../api-reference/terms.md) |
-| `contractsV2` | Same collection as `terms` | The internal name; both paths route to the same place |
-| `contracts` | Legacy contract consent | Deprecated; use `terms` instead |
+| Collection    | Purpose                                    | When to use                                                                                                           |
+| ------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `cookies`     | Cookie consent (most common)               | Default consent type for website/app cookie preferences                                                               |
+| `processings` | GDPR legal basis / data processing consent | When you need to track legal basis for data processing (contract, legitimate interest, etc.)                          |
+| `terms`       | Terms & Conditions acceptance              | The public name for `contractsV2`. Use this in new integrations — see [Terms & Conditions](../api-reference/terms.md) |
+| `contractsV2` | Same collection as `terms`                 | The internal name; both paths route to the same place                                                                 |
+| `contracts`   | Legacy contract consent                    | Deprecated; use `terms` instead                                                                                       |
 
 In the integration lifecycle, we use `cookies` in the examples:
 
-```
+```text
 POST /mobile/consents/{projectId}/cookies/{configId}
 ```
 
 To submit to a different collection, change the path:
 
-```
+```text
 POST /mobile/consents/{projectId}/processings/{configId}
 POST /mobile/consents/{projectId}/terms/{configId}
 ```
 
 The same names are used when reading a consent back, as the `?service=` query parameter:
 
-```
+```text
 GET /mobile/client/{projectId}/consents/{token}?service=terms&identifier={configId}
 ```
 
@@ -330,21 +332,22 @@ Google Consent Mode v2 signals tell Google how to behave based on user consent c
 
 ### Signals explained
 
-| Signal | Meaning |
-|--------|---------|
-| `ad_storage` | Whether Google can store cookies for advertising purposes |
-| `analytics_storage` | Whether Google can store cookies for analytics (Google Analytics) |
-| `ad_user_data` | Whether Google can use user data for ads (Google Ads, DV360) |
-| `ad_personalization` | Whether Google can use user data to personalize ads |
-| `functionality_storage` | Whether cookies for website functionality (non-marketing) can be stored |
-| `personalization_storage` | Whether cookies for site personalization can be stored |
-| `security_storage` | Whether cookies for security (fraud prevention, abuse) can be stored |
+| Signal                    | Meaning                                                                 |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `ad_storage`              | Whether Google can store cookies for advertising purposes               |
+| `analytics_storage`       | Whether Google can store cookies for analytics (Google Analytics)       |
+| `ad_user_data`            | Whether Google can use user data for ads (Google Ads, DV360)            |
+| `ad_personalization`      | Whether Google can use user data to personalize ads                     |
+| `functionality_storage`   | Whether cookies for website functionality (non-marketing) can be stored |
+| `personalization_storage` | Whether cookies for site personalization can be stored                  |
+| `security_storage`        | Whether cookies for security (fraud prevention, abuse) can be stored    |
 
 ### Typical mappings
 
 If your consent UI has buttons like "Accept All" and "Reject All":
 
 **Accept All**:
+
 ```json
 "googleConsentMode": {
   "version": 2,
@@ -359,6 +362,7 @@ If your consent UI has buttons like "Accept All" and "Reject All":
 ```
 
 **Reject All**:
+
 ```json
 "googleConsentMode": {
   "version": 2,
@@ -445,6 +449,7 @@ A comprehensive consent submission with all optional fields:
 - `value` field content (any string up to 255 chars is accepted)
 
 This flexibility allows for forward compatibility and experimentation, but it also means **your client code** should validate:
+
 - Vendor keys against the vendor list from `GET /mobile/vendors/{projectId}`
 - Google Consent Mode signal values are either `granted` or `denied`
 - User input is valid before submitting
@@ -472,7 +477,7 @@ To submit multiple consents, call the single-consent endpoint multiple times (or
 ## Next steps
 
 - See how this payload fits into the full integration: [Integration Lifecycle](./integration-lifecycle.md)
-- Implement this in your app: [React Native Guide](../platform-guides/react-native.md)
+- Implement this in your app: pick one of the [integration guides](../../README.md#integration-guides)
 - Deep dive into Google Consent Mode: see the [Google Consent Mode v2](#google-consent-mode-v2) section above
 
 ---

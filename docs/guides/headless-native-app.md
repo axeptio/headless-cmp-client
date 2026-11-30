@@ -1,0 +1,179 @@
+# Native app with its own UI (headless API)
+
+Use this guide when your iOS or Android app draws its own consent screens and calls the Axeptio headless API directly. You do not use an Axeptio SDK.
+
+Your app owns the screens, the storage and the retries. Axeptio provides the configuration, the consent records and the analytics intake.
+
+If you want Axeptio's screens, use the [iOS SDK](./native-ios.md) or the [Android SDK](./native-android.md) instead.
+
+## Requirements
+
+- An Axeptio project set up for mobile in the back-office. See [Onboarding](../getting-started/onboarding.md).
+- A bearer token for the project. See [Credentials](../getting-started/credentials.md).
+- A configuration ID (`configId`). Get it from `GET /mobile/configurations/{projectId}`. See [Identifiers](../getting-started/identifiers.md).
+- A consent token for each user. Generate it once with `GET /mobile/token`, then store it. See [Identifiers](../getting-started/identifiers.md#user-token-consent-token).
+- A staging host for testing: `https://staging-api.axeptio.tech`. Use production `https://headless-api.axeptio.tech` for live data.
+
+Keep the bearer token on your server or in platform secure storage. Never put it in plain text in the app bundle.
+
+| Value         | Where it goes                                 | Secret                                |
+| ------------- | --------------------------------------------- | ------------------------------------- |
+| Bearer token  | `Authorization: Bearer <BEARER_TOKEN>` header | Yes                                   |
+| Consent token | Request bodies and URL paths                  | No, but treat it as a user identifier |
+| Project ID    | URL path                                      | No                                    |
+| Config ID     | URL path and query                            | No                                    |
+
+## Install
+
+There is no SDK to install. Use the platform HTTP client:
+
+- iOS: `URLSession`.
+- Android: any HTTP client, such as OkHttp or Ktor.
+
+Add a JSON encoder and decoder for request and response bodies.
+
+## Initialise
+
+Run these steps once per app launch, in this order:
+
+1. Read the stored consent token. If there is none, call `GET /mobile/token` and store the result.
+2. Call `GET /mobile/configurations/<PROJECT_ID>` to get the configuration and its `configId`.
+3. Call `GET /mobile/vendors/<PROJECT_ID>/<CONFIG_ID>` to get the vendor list for your consent screen.
+4. Call `GET /mobile/client/<PROJECT_ID>/consents/<CONSENT_TOKEN>?service=cookies&identifier=<CONFIG_ID>` to check for an existing consent.
+
+If step 4 returns `{"accept": false}` with no `preferences`, or `404`, the user has not consented yet. Show your consent screen.
+
+Cache the configuration and vendor list, and use the cache when the device is offline.
+
+```sh
+curl "https://staging-api.axeptio.tech/mobile/token" \
+  -H "Authorization: Bearer <BEARER_TOKEN>"
+
+curl "https://staging-api.axeptio.tech/mobile/configurations/<PROJECT_ID>" \
+  -H "Authorization: Bearer <BEARER_TOKEN>"
+
+curl "https://staging-api.axeptio.tech/mobile/vendors/<PROJECT_ID>/<CONFIG_ID>" \
+  -H "Authorization: Bearer <BEARER_TOKEN>"
+
+curl "https://staging-api.axeptio.tech/mobile/client/<PROJECT_ID>/consents/<CONSENT_TOKEN>?service=cookies&identifier=<CONFIG_ID>" \
+  -H "Authorization: Bearer <BEARER_TOKEN>"
+```
+
+## Show consent
+
+Build your own screens. Show one switch per vendor, using the vendor `name` values from the vendor list. Give the accept and reject actions equal weight.
+
+Follow [Consent workflow](../getting-started/consent-workflow.md) for the flow, [Screens](../ui/screens.md) for the content, and [Accessibility](../ui/accessibility.md) for the requirements.
+
+When the user confirms, submit the choice:
+
+```sh
+curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cookies/<CONFIG_ID>" \
+  -H "Authorization: Bearer <BEARER_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "accept": true,
+    "token": "<CONSENT_TOKEN>",
+    "preferences": {
+      "vendors": {
+        "<VENDOR_NAME>": true
+      }
+    }
+  }'
+```
+
+Rules for the request body:
+
+- `accept` is a boolean. `token` is the consent token.
+- `preferences.vendors` must have at least one key. Use vendor `name` values, not IDs.
+- The body must be 100 KB or smaller.
+
+Submit again when the user changes a choice. Retry failed submissions with exponential backoff. Keep the pending choice on the device until the server accepts it.
+
+For the full payload, see [Consent model](../getting-started/consent-model.md).
+
+## Read and share consent
+
+Read the stored consent with `GET /mobile/client/<PROJECT_ID>/consents/<CONSENT_TOKEN>?service=cookies&identifier=<CONFIG_ID>`. The read response returns `_id`, not `consentId`.
+
+Read it again after the user consents, and after each app launch.
+
+To share the consent with a web page in a Custom Tab, `SFSafariViewController` or a WebView, open the page with the same consent token in the `axeptio_token` query parameter. See [WebView consent sharing](./webview-consent-sharing.md). Never put the bearer token in a URL.
+
+## Events
+
+Send analytics events to `POST /mobile/analytics/evts`. Each request needs these headers:
+
+- `Authorization: Bearer <BEARER_TOKEN>`
+- `Content-Type: application/json`
+- `X-Mobile-Platform: headless`
+
+The body is a JSON array of 1 to 100 events. The body must be 100 KB or smaller.
+
+Each event needs these fields:
+
+| Field         | Value                                                       |
+| ------------- | ----------------------------------------------------------- |
+| `type`        | One of the event types below                                |
+| `token`       | Consent token, 10 to 100 characters                         |
+| `domain`      | Your app identifier, for example `com.example.app`          |
+| `config`      | Object with `identifier` set to `<CONFIG_ID>`               |
+| `preferences` | Object with `enabled` and `disabled` arrays of vendor names |
+| `userAgent`   | Your app's user agent string                                |
+| `pathname`    | The screen name, or `/`                                     |
+| `referrer`    | `null` for native apps                                      |
+
+Event types accepted by the headless endpoint:
+
+| Type                                            | Sent when                            |
+| ----------------------------------------------- | ------------------------------------ |
+| `app:open`                                      | The app comes to the foreground      |
+| `app:close`                                     | The app goes to the background       |
+| `cookies:loaded`                                | After `app:open`, once per session   |
+| `cookies:open`                                  | The consent screen is shown          |
+| `cookies:close`                                 | The consent screen is closed         |
+| `cookies:vendors:toggle:on` / `off`             | One vendor switch changes            |
+| `cookies:vendors:toggleall:on` / `off`          | The master switch changes            |
+| `cookies:consent:accept` / `reject` / `partial` | The user confirms a choice           |
+| `app_att_authorized` / `app_att_denied`         | The App Tracking Transparency answer |
+
+The endpoint does not accept the Google Consent Mode toggle events or the `cookies:consent:auto-accept` and `cookies:expiration:change` events. Do not send them.
+
+Example:
+
+```sh
+curl -X POST "https://staging-api.axeptio.tech/mobile/analytics/evts" \
+  -H "Authorization: Bearer <BEARER_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -H "X-Mobile-Platform: headless" \
+  -d '[{
+    "type": "cookies:open",
+    "token": "<CONSENT_TOKEN>",
+    "domain": "com.example.app",
+    "config": { "identifier": "<CONFIG_ID>" },
+    "preferences": { "enabled": [], "disabled": [] },
+    "userAgent": "ExampleApp/1.0 (iOS 17)",
+    "pathname": "/",
+    "referrer": null
+  }]'
+```
+
+Axeptio sets the `projectId` and `source` fields on the server. Do not send them.
+
+Send events only where your privacy policy and the user's consent allow it. See [Events](../api-reference/events.md) for the full event reference.
+
+## Troubleshooting
+
+| Symptom                          | Likely cause                                         | What to do                                                                                         |
+| -------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `401`                            | Wrong or missing bearer token                        | Check the header. Validate the token with `GET /mobile/auth/me`.                                   |
+| `accept: false` or `404` on read | No consent stored for this token and config          | Show the consent screen. This is not an error.                                                     |
+| `400` on consent submit          | Missing field, or empty vendor list                  | Check `accept`, `token` and `preferences.vendors`.                                                 |
+| `400` on events                  | Unknown event type, missing field, or header missing | Check the type against the table, and send `X-Mobile-Platform: headless`.                          |
+| `413`                            | Body larger than 100 KB                              | Send fewer events per request.                                                                     |
+| `429`                            | Rate limit reached                                   | Read `Retry-After` and back off. See the [API overview](../api-reference/overview.md#rate-limits). |
+| `5xx`                            | Server error                                         | Retry with exponential backoff. Keep the choice on the device until it succeeds.                   |
+
+Test every call on `https://staging-api.axeptio.tech` first. Switch the host to `https://headless-api.axeptio.tech` for release builds.
+
+For the full endpoint list and error codes, see the [API overview](../api-reference/overview.md).
