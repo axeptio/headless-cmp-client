@@ -75,18 +75,44 @@ A `2xx` response means the choice is stored. Apply it locally at once. If the re
 
 After a `200`, store `{ token, configId, collection, accept, preferences, createdAt }` on the device, and apply that next launch before any network call. On each launch, read the server record in the background. The server wins when they differ, for example after a choice on another device.
 
+## When to ask again
+
+The API does not decide when to show the screens again: your app does, with the same rules as the Axeptio web CMPs and SDKs. Show the screens again for a user who already consented when one of these is true:
+
+| Reason                                   | Cookies configuration                                                                                        | TCF configuration                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| The consent lifetime has passed          | 190 days after the record's `createdAt`                                                                      | `expirationTtlDays` days (1 to 190), else 190         |
+| The configuration asks for a new consent | `askNewConsent` is `true` and a vendor in the current list has no choice in the stored `preferences.vendors` | `askNewConsent` is `true` and the CMP version changed |
+| Another configuration is resolved        | The `configId` differs from the stored record's `identifier`, for example another language or country        | Same                                                  |
+
+`askNewConsent` and `expirationTtlDays` are on each entry of `GET /mobile/configurations/{projectId}`, and are left out when the project does not set them. Without `askNewConsent`, a changed vendor list never asks again, and a removed vendor never counts. The lifetime is fixed when the consent is saved: a later change of `expirationTtlDays` applies to new consents only.
+
+## Clear consent
+
+There is no endpoint to delete a consent record. The stored record stays on the server as proof of the user's choice. To start over, for example when the user signs out or resets the app:
+
+1. Delete the cached consent and the stored consent token from the device.
+2. Call `GET /mobile/token` for a new consent token, and store it.
+3. Show the screens: the new token has no consent yet.
+
+To change a choice, do not clear anything: submit again with the same token.
+
+## Languages
+
+The API does not translate. Each configuration has one `language`, and its screen texts are in that language.
+
+- With geolocation, pass the device language: `GET /mobile/geolocation/{projectId}?language=fr`. It breaks ties between configurations that match the user's location. See [Geolocation](../api-reference/geolocation.md).
+- With a pinned configuration, pick the entry of `GET /mobile/configurations/{projectId}` whose `language` matches the device language, and fall back to `defaultConfigId`.
+
+A language change resolves another `configId`, so the screens show again: see [When to ask again](#when-to-ask-again). Texts your app adds around the Axeptio content are yours to translate.
+
 ## Share consent with web views
 
 If the app opens Axeptio-protected web pages, append the consent token to the URL as `?axeptio_token=<CONSENT_TOKEN>`. The web widget then reads the stored choice and stays hidden. The token must be the one from `GET /mobile/token`, the consent must be submitted to production, and the `cookies` collection and `configId` must match the page. Never put the bearer token in a URL. Details: [Sharing consent with web views](../guides/webview-consent-sharing.md).
 
 ## Server-side events
 
-When the project has the `serverEvents` option enabled, Axeptio records the consent events for you. Ask Axeptio to enable it. Available on recent API versions.
-
-- **After a successful consent submission** (`2xx`), the server emits `cookies:consent:accept`, `cookies:consent:reject` or `cookies:consent:partial`, based on the saved choices. A retried submission with the same token and body within 60 seconds is recorded once.
-- **When a consent read returns `404`** from a headless client, the server emits `cookies:open`. It is emitted once per visitor, configuration and deployment every 30 minutes. Native SDK traffic sends its own events.
-
-If you already send these events and the project has `serverEvents` enabled, the server drops your copies. Stop sending them. Client-side analytics events remain available: see [Analytics events](../api-reference/events.md).
+When Axeptio turns on server-side events for your project, the API records `cookies:loaded`, the consent outcomes and `cookies:open` itself and drops the copies your app sends. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
 
 ## Verify on staging
 

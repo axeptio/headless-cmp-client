@@ -87,6 +87,18 @@ Read the stored consent with `GET /mobile/client/<PROJECT_ID>/consents/<CONSENT_
 
 To share the consent with a web page, open the page with the same consent token in the `axeptio_token` query parameter. See [WebView consent sharing](./webview-consent-sharing.md). Never put the bearer token in a URL.
 
+### When to ask again
+
+Show the screens again when the consent lifetime has passed, when `askNewConsent` is on and a new vendor appears, or when another configuration is resolved. Rules: [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
+
+### Clear consent
+
+There is no delete endpoint: drop the cached consent and the token, then get a new token from `GET /mobile/token`. Steps: [Clear consent](../getting-started/consent-workflow.md#clear-consent).
+
+### Languages
+
+Pick the configuration in the device language, or pass `language` to the geolocation call. Details: [Languages](../getting-started/consent-workflow.md#languages).
+
 ## Events
 
 Send analytics events to `POST /mobile/analytics/evts`. Each request needs these headers:
@@ -134,17 +146,11 @@ Axeptio sets the `projectId` and `source` fields on the server. Do not send them
 
 ### Server-side events
 
-If Axeptio enables server-side events for your project, the API records these events itself and drops the copies your app sends, so each one is counted once:
-
-- `cookies:loaded`, when your app calls `GET /mobile/configurations/{projectId}` or `GET /mobile/geolocation/{projectId}` with the `X-Axeptio-Token: <CONSENT_TOKEN>` header.
-- `cookies:consent:accept`, `cookies:consent:reject` or `cookies:consent:partial`, after a successful consent submission.
-- `cookies:open`, after a consent read that returns `404`.
-
-Keep sending the other events. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
+When Axeptio turns on server-side events for your project, the API records `cookies:loaded`, the consent outcomes and `cookies:open` itself and drops your copies. Send `X-Axeptio-Token` on the configuration call for `cookies:loaded`. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
 
 ### Google Consent Mode v2
 
-When the configuration has Google Consent Mode on, show its step from `screens.googleConsentMode` ([Google Consent Mode step](../ui/screens.md#google-consent-mode-step)). Send the seven signals in `preferences.googleConsentMode` with the consent ([Submit the choice](../getting-started/consent-workflow.md#4-submit-the-choice)), then forward them to your Google SDK yourself: the API does not call Google.
+Show the `screens.googleConsentMode` step, send the seven signals with the consent, and forward them to your Google SDK yourself. Details: [Google Consent Mode step](../ui/screens.md#google-consent-mode-step).
 
 ## React Native
 
@@ -174,29 +180,28 @@ Unity has no SDK-level verification here. The approach is built from the headles
 
 ## Accessibility
 
-The consent UI must meet WCAG 2.2 AA. You build the screens, so you own their accessibility in every stack: screen-reader labels, focus order, contrast, text scaling and target size. See [Accessibility](../ui/accessibility.md) for the requirements per component.
+You build the screens, so you own WCAG 2.2 AA in every stack: screen-reader labels, focus order, contrast, text scaling and target size. See [Accessibility](../ui/accessibility.md).
 
 ## Reference
 
-| Topic                | Page                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| Endpoints and errors | [API overview](../api-reference/overview.md)                                           |
-| Consent payload      | [Consent model](../getting-started/consent-model.md)                                   |
-| Events               | [Events](../api-reference/events.md)                                                   |
-| Geolocation          | [Geolocation](../api-reference/geolocation.md)                                         |
-| IAB TCF              | [TCF](../api-reference/tcf.md)                                                         |
-| Web views            | [Sharing consent with web views](./webview-consent-sharing.md)                         |
-| Swagger              | [headless-api.axeptio.tech/mobile/docs](https://headless-api.axeptio.tech/mobile/docs) |
+| Topic                       | Page                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| Endpoints and errors        | [API overview](../api-reference/overview.md)                                           |
+| Consent payload             | [Consent model](../getting-started/consent-model.md)                                   |
+| Events                      | [Events](../api-reference/events.md)                                                   |
+| Geolocation                 | [Geolocation](../api-reference/geolocation.md)                                         |
+| IAB TCF                     | [TCF](../api-reference/tcf.md)                                                         |
+| Web views                   | [Sharing consent with web views](./webview-consent-sharing.md)                         |
+| Ask again, clear, languages | [Consent workflow](../getting-started/consent-workflow.md#when-to-ask-again)           |
+| Deprecations and sunsets    | [Changelog](../api-reference/changelog.md)                                             |
+| Swagger                     | [headless-api.axeptio.tech/mobile/docs](https://headless-api.axeptio.tech/mobile/docs) |
 
 ## Troubleshooting
 
-| Symptom                          | Likely cause                                         | What to do                                                                                         |
-| -------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `401`                            | Wrong or missing bearer token                        | Check the header. Validate the token with `GET /mobile/auth/me`.                                   |
-| `accept: false` or `404` on read | No consent stored for this token and config          | Show the consent screen. This is not an error.                                                     |
-| `400` on events                  | Unknown event type, missing field, or header missing | Check the type against the table, and send `X-Mobile-Platform: headless`.                          |
-| `413`                            | Body larger than 100 KB                              | Send fewer events per request.                                                                     |
-| `429`                            | Rate limit reached                                   | Read `Retry-After` and back off. See the [API overview](../api-reference/overview.md#rate-limits). |
-| JSON parse error in Unity        | `JsonUtility` cannot read dictionaries               | Use Newtonsoft JSON.                                                                               |
+For status codes and what to do, see [Error codes](../api-reference/overview.md#error-codes) and, for events, [Validation errors](../api-reference/events.md#validation-errors). Test every call on `https://staging-api.axeptio.tech` first. Headless-specific cases:
 
-For the full endpoint list and error codes, see the [API overview](../api-reference/overview.md).
+| Symptom                          | Likely cause                                                                         | What to do                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `accept: false` or `404` on read | No consent stored for this token and config                                          | Show the consent screen. This is not an error.               |
+| `400` on events                  | `X-Mobile-Platform: headless` missing, or an event type the endpoint does not accept | Send the header, and check the type against the table above. |
+| JSON parse error in Unity        | `JsonUtility` cannot read dictionaries                                               | Use Newtonsoft JSON.                                         |

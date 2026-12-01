@@ -171,9 +171,7 @@ Analytics events wait until the user answers App Tracking Transparency:
 
 ### Server-side events
 
-If Axeptio enables server-side events for your project, Axeptio's servers also emit some events. When that happens, the SDK's copies of those events are dropped before they are stored, so each event is counted once.
-
-Server-side events cover `cookies:loaded` and the consent outcome events. They do not change what your app needs to do. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
+When Axeptio turns on server-side events for your project, the server records `cookies:loaded` and the consent outcomes itself and drops the SDK's copies. Nothing changes in your app. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
 
 ### Google Consent Mode v2
 
@@ -195,7 +193,7 @@ See [Events](../api-reference/events.md) for the full event reference.
 
 ## Accessibility
 
-The consent UI must meet WCAG 2.2 AA. The SDK's screens are built for VoiceOver, Dynamic Type and touch-target size; check any custom screen you add around them. See [Accessibility](../ui/accessibility.md) for the requirements per component.
+The SDK's screens are built for VoiceOver, Dynamic Type and touch-target size. Any screen you add around them must meet WCAG 2.2 AA. See [Accessibility](../ui/accessibility.md).
 
 ## Reference
 
