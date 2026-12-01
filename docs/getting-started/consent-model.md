@@ -79,7 +79,7 @@ Example:
 > recognise the user's choices and will prompt them again. See
 > [WebView consent sharing](../guides/webview-consent-sharing.md).
 
-> **Important**: This object must not be empty. Every consent submission must include at least one vendor key.
+> **Important**: For the `cookies` collection this object must not be empty: include at least one vendor key. TCF submissions are the exception: the choices travel in `preferences.tcString` and `vendors` may be empty ([TCF](../api-reference/tcf.md)).
 
 #### `preferences.config` (optional)
 

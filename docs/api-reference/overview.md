@@ -70,7 +70,7 @@ Every `/mobile/*` response carries the current budget:
 | ----------------------- | ---------------------------------------------- |
 | `X-RateLimit-Limit`     | Requests allowed per minute for your tier      |
 | `X-RateLimit-Remaining` | Requests left in the current window            |
-| `X-RateLimit-Reset`     | When the window resets                         |
+| `X-RateLimit-Reset`     | Window reset, Unix epoch in milliseconds       |
 | `Retry-After`           | On `429` only: seconds to wait before retrying |
 
 `GET /public/geolocation/{projectId}` is not rate limited.
@@ -527,12 +527,14 @@ To submit multiple consents, call the single-consent endpoint (`POST /mobile/con
 | `GET`  | `/public/geolocation/{projectId}[.js]`                 | Same resolution, unauthenticated — see [Geolocation](geolocation.md)                             |
 | `GET`  | `/mobile/terms/{projectId}/{configId}`                 | Terms & Conditions content — see [Terms & Conditions](terms.md)                                  |
 | `GET`  | `/mobile/terms/{projectId}/{configId}/pdf`             | Terms & Conditions PDF — see [Terms & Conditions](terms.md)                                      |
-| `POST` | `/mobile/analytics/evts`                               | Submit analytics events (requires `X-Mobile-Platform: headless` header)                          |
+| `POST` | `/mobile/analytics/evts`                               | Submit analytics events, a JSON array of 1 to 100 ([Events](./events.md))                        |
 | `GET`  | `/mobile/health`                                       | Service health check (Bearer required)                                                           |
 
-### Not covered here yet
+### More API references
 
-The API also exposes an IAB TCF suite (`/mobile/tcf/decode`, `/mobile/tcf/encode`, `/mobile/tcf/configurations/…`, `/mobile/tcf/standard-info/…`, `/mobile/tcf/texts`, `/mobile/tcf/gvl/…`), project statistics (`GET /stats`) and a machine-readable API changelog (`GET /mobile/changelog`). Use the [Swagger UI](https://headless-api.axeptio.tech/mobile/docs) for those until they are documented here.
+- IAB TCF suite (`/mobile/tcf/*`): [TCF](./tcf.md)
+- Project statistics (`GET /stats`): [Statistics](./stats.md)
+- API changelog (`GET /mobile/changelog`): [Changelog](./changelog.md)
 
 ---
 

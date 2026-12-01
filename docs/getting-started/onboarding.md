@@ -23,10 +23,10 @@ Ask Axeptio for your project ID and one bearer token per environment, sent throu
 
 Use the staging host while you build. Switch to production only when your tests pass.
 
-| Environment | Base URL                                   |
-| ----------- | ------------------------------------------ |
-| Staging     | `https://staging-api.axeptio.tech/mobile`  |
-| Production  | `https://headless-api.axeptio.tech/mobile` |
+| Environment | Base URL                            |
+| ----------- | ----------------------------------- |
+| Staging     | `https://staging-api.axeptio.tech`  |
+| Production  | `https://headless-api.axeptio.tech` |
 
 `api.axeptio.tech` is a different service. Do not use it for these calls.
 
@@ -70,7 +70,7 @@ Your tier sets how many requests your project can make per minute. The limit app
 | Pro           | 1,000               |
 | Enterprise    | 10,000              |
 
-When you exceed the limit, the API returns `429` with a `Retry-After` header. Wait that many seconds, then retry. Every `/mobile/*` response includes `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`, so you can track your budget. Details: [Rate limits](../api-reference/overview.md#rate-limits).
+When you exceed the limit, the API returns `429` with a `Retry-After` header. Wait that many seconds, then retry. Every authenticated `/mobile/*` response includes `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch milliseconds), so you can track your budget. A `401` carries none of them: authentication runs before the rate limit. Details: [Rate limits](../api-reference/overview.md#rate-limits).
 
 ## 4. Test on staging
 
