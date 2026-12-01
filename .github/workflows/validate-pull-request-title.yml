@@ -32,7 +32,13 @@ jobs:
             const pr = context.payload.pull_request;
             if (!pr) return;
 
-            const original = (pr.title || '').trim();
+            // The event payload can be stale if the title was edited while this run was queued.
+            const { data: live } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            const original = (live.title || '').trim();
             let next = original;
 
             const alreadyConventional = /^[a-z]+(\([^)]+\))?!?:\s+\S/.test(original);
