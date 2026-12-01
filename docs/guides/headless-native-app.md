@@ -194,15 +194,15 @@ The consent UI must meet WCAG 2.2 AA. You build the screens, so you own their ac
 
 ## Troubleshooting
 
-| Symptom                          | Likely cause                                         | What to do                                                                                         |
-| -------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `401`                            | Wrong or missing bearer token                        | Check the header. Validate the token with `GET /mobile/auth/me`.                                   |
-| `accept: false` or `404` on read | No consent stored for this token and config          | Show the consent screen. This is not an error.                                                     |
-| `400` on consent submit          | Missing field, or empty vendor list                  | Check `accept`, `token` and `preferences.vendors`.                                                 |
-| `400` on events                  | Unknown event type, missing field, or header missing | Check the type against the table, and send `X-Mobile-Platform: headless`.                          |
-| `413`                            | Body larger than 100 KB                              | Send fewer events per request.                                                                     |
-| `429`                            | Rate limit reached                                   | Read `Retry-After` and back off. See the [API overview](../api-reference/overview.md#rate-limits). |
-| `5xx`                            | Server error                                         | Retry with exponential backoff. Keep the choice on the device until it succeeds.                   |
+| Symptom                          | Likely cause                                         | What to do                                                                                                                     |
+| -------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `401`                            | Wrong or missing bearer token                        | Check the header. Validate the token with `GET /mobile/auth/me`.                                                               |
+| `accept: false` or `404` on read | No consent stored for this token and config          | Show the consent screen. This is not an error.                                                                                 |
+| `400` on consent submit          | Missing or malformed field                           | Check `accept`, `token` and that `preferences.vendors` is an object. An empty object is accepted but records no vendor choice. |
+| `400` on events                  | Unknown event type, missing field, or header missing | Check the type against the table, and send `X-Mobile-Platform: headless`.                                                      |
+| `413`                            | Body larger than 100 KB                              | Send fewer events per request.                                                                                                 |
+| `429`                            | Rate limit reached                                   | Read `Retry-After` and back off. See the [API overview](../api-reference/overview.md#rate-limits).                             |
+| `5xx`                            | Server error                                         | Retry with exponential backoff. Keep the choice on the device until it succeeds.                                               |
 
 Test every call on `https://staging-api.axeptio.tech` first. Switch the host to `https://headless-api.axeptio.tech` for release builds.
 

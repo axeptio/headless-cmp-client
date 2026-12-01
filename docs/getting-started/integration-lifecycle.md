@@ -366,7 +366,7 @@ If you use one of Axeptio's native SDKs ([Android](../guides/native-android.md) 
 **Step 5 fails**
 
 - Confirm the `token` value is correct and in the request body (not header)
-- Confirm the `preferences.vendors` object is not empty
+- Confirm `preferences.vendors` is present and is an object. An empty object is accepted but records no vendor choice, so send every vendor the user saw
 - See [Consent Model](./consent-model.md) for the full payload schema
 
 **Step 6 returns `{"accept": false}` or 404**

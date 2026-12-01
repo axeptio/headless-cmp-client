@@ -13,7 +13,7 @@ If you want to draw your own screens and call the API yourself, see [Native app 
 - A project ID, and a configuration ID (`configId`) if you pin one. See [Identifiers](../getting-started/identifiers.md).
 - iOS 17.0 or later, Xcode 16 or later, and Swift 5.9 or later.
 - A staging host for testing, selected with `environment: .staging`. Use production for live data.
-- `NSUserTrackingUsageDescription` in `Info.plist`: the consent flow always shows the App Tracking Transparency prompt. See [ATT and analytics](#att-and-analytics).
+- `NSUserTrackingUsageDescription` in `Info.plist`: the consent flow requests App Tracking Transparency when the system has no recorded answer yet, so the key is required. See [ATT and analytics](#att-and-analytics).
 
 Keep the bearer token out of source control. Load it from your build configuration or your server.
 
