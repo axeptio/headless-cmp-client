@@ -162,6 +162,36 @@ Axeptio sets the `projectId` and `source` fields on the server. Do not send them
 
 Send events only where your privacy policy and the user's consent allow it. See [Events](../api-reference/events.md) for the full event reference.
 
+### Server-side events
+
+If Axeptio enables server-side events for your project, the API records these events itself and drops the copies your app sends, so each one is counted once:
+
+- `cookies:loaded`, when your app calls `GET /mobile/configurations/{projectId}` or `GET /mobile/geolocation/{projectId}` with the `X-Axeptio-Token: <CONSENT_TOKEN>` header.
+- `cookies:consent:accept`, `cookies:consent:reject` or `cookies:consent:partial`, after a successful consent submission.
+- `cookies:open`, after a consent read that returns `404`.
+
+Keep sending the other events. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
+
+### Google Consent Mode v2
+
+When the configuration has Google Consent Mode on, show its step from `screens.googleConsentMode` ([Google Consent Mode step](../ui/screens.md#google-consent-mode-step)). Send the seven signals in `preferences.googleConsentMode` with the consent ([Submit the choice](../getting-started/consent-workflow.md#4-submit-the-choice)), then forward them to your Google SDK yourself: the API does not call Google.
+
+## Accessibility
+
+The consent UI must meet WCAG 2.2 AA. You build the screens, so you own their accessibility: VoiceOver and TalkBack labels, focus order, contrast, text scaling and target size. See [Accessibility](../ui/accessibility.md) for the requirements per component.
+
+## Reference
+
+| Topic                | Page                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| Endpoints and errors | [API overview](../api-reference/overview.md)                                           |
+| Consent payload      | [Consent model](../getting-started/consent-model.md)                                   |
+| Events               | [Events](../api-reference/events.md)                                                   |
+| Geolocation          | [Geolocation](../api-reference/geolocation.md)                                         |
+| IAB TCF              | [TCF](../api-reference/tcf.md)                                                         |
+| Web views            | [Sharing consent with web views](./webview-consent-sharing.md)                         |
+| Swagger              | [headless-api.axeptio.tech/mobile/docs](https://headless-api.axeptio.tech/mobile/docs) |
+
 ## Troubleshooting
 
 | Symptom                          | Likely cause                                         | What to do                                                                                         |

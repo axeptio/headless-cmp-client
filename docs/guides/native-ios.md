@@ -173,7 +173,7 @@ Analytics events wait until the user answers App Tracking Transparency:
 
 If Axeptio enables server-side events for your project, Axeptio's servers also emit some events. When that happens, the SDK's copies of those events are dropped before they are stored, so each event is counted once.
 
-Server-side events cover `cookies:loaded` and the consent outcome events. They do not change what your app needs to do.
+Server-side events cover `cookies:loaded` and the consent outcome events. They do not change what your app needs to do. Details: [Server-emitted events](../api-reference/events.md#server-emitted-events).
 
 ### Google Consent Mode v2
 
@@ -192,6 +192,27 @@ Axeptio.shared.setEventListener(listener)
 ```
 
 See [Events](../api-reference/events.md) for the full event reference.
+
+## Accessibility
+
+The consent UI must meet WCAG 2.2 AA. The SDK's screens are built for VoiceOver, Dynamic Type and touch-target size; check any custom screen you add around them. See [Accessibility](../ui/accessibility.md) for the requirements per component.
+
+## Reference
+
+The SDK's [README](https://github.com/axeptio/native-ios-sdk/blob/master/README.md) is the API reference. Go there for:
+
+| Topic                                              | README section                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Manual installation                                | [Manual installation (XCFramework)](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#manual-installation-xcframework)             |
+| Info.plist usage descriptions                      | [2. Add usage descriptions to Info.plist](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#2-add-usage-descriptions-to-infoplist) |
+| Consent values and `getRemainingDaysForConsent`    | [4. Read consent values](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#4-read-consent-values)                                  |
+| Clearing the consent                               | [Clearing the consent](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#clearing-the-consent)                                     |
+| Listener closures and `AxeptioError`               | [Listening to SDK events](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#listening-to-sdk-events)                               |
+| Network and data collected                         | [Network and data collected](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#network-and-data-collected)                         |
+| Consent Mode signals, TCF mapping, Info.plist keys | [Google Consent Mode v2](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#google-consent-mode-v2)                                 |
+| Migrating from the WebView SDK                     | [Migrating from the WebView SDK](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#migrating-from-the-webview-sdk)                 |
+| Languages                                          | [Localization](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#localization)                                                     |
+| Example app                                        | [Example App](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#example-app)                                                       |
 
 ## Troubleshooting
 
