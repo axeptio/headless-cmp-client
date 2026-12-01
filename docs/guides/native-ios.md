@@ -208,19 +208,28 @@ The SDK's screens are built for VoiceOver, Dynamic Type and touch-target size. A
 
 The SDK's [README](https://github.com/axeptio/native-ios-sdk/blob/master/README.md) is the API reference. Go there for:
 
-| Topic                                              | README section                                                                                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Manual installation                                | [Manual installation (XCFramework)](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#manual-installation-xcframework)             |
-| Info.plist usage descriptions                      | [2. Add usage descriptions to Info.plist](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#2-add-usage-descriptions-to-infoplist) |
-| Consent values and `getRemainingDaysForConsent`    | [4. Read consent values](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#4-read-consent-values)                                  |
-| Clearing the consent                               | [Clearing the consent](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#clearing-the-consent)                                     |
-| Listener closures and `AxeptioError`               | [Listening to SDK events](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#listening-to-sdk-events)                               |
-| Network and data collected                         | [Network and data collected](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#network-and-data-collected)                         |
-| Consent Mode signals, TCF mapping, Info.plist keys | [Google Consent Mode v2](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#google-consent-mode-v2)                                 |
-| Migrating from the WebView SDK                     | [Migrating from the WebView SDK](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#migrating-from-the-webview-sdk)                 |
-| Languages                                          | [Localization](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#localization)                                                     |
-| Error handling                                     | [Handling errors](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#handling-errors)                                               |
-| Example app                                        | [Example App](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#example-app)                                                       |
+| Topic                                            | README section                                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Init parameters                                  | [Before you start](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#before-you-start)                               |
+| Installation, SPM and XCFramework                | [Installation](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#installation)                                       |
+| Pin a configuration                              | [Configuration ID (optional)](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#configuration-id-optional)           |
+| Staging                                          | [Environment (optional)](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#environment-optional)                     |
+| System permissions and Info.plist keys           | [Requesting iOS permissions](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#requesting-ios-permissions)           |
+| `ConsentStatus` values                           | [ConsentStatus reference](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#consentstatus-reference)                 |
+| When the SDK asks again                          | [When the SDK asks again](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#when-the-sdk-asks-again)                 |
+| Consent queries and `getRemainingDaysForConsent` | [Consent queries](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#consent-queries)                                 |
+| Clearing consent                                 | [Clearing consent data](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#clearing-consent-data)                     |
+| Listener closures                                | [SDK events](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#sdk-events)                                           |
+| Consent Mode signals and TCF mapping             | [Google Consent Mode v2](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#google-consent-mode-v2)                   |
+| `IABTCF_*` keys                                  | [IAB TCF storage (Publisher flow)](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#iab-tcf-storage-publisher-flow) |
+| GPP keys                                         | [IAB GPP storage (Brands flow)](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#iab-gpp-storage-brands-flow)       |
+| Analytics events                                 | [Analytics events](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#analytics-events)                               |
+| App Tracking Transparency                        | [App Tracking Transparency](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#app-tracking-transparency)             |
+| Error handling                                   | [Handling errors](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#handling-errors)                                 |
+| Languages                                        | [Localization](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#localization)                                       |
+| Network and data collected                       | [Network and data collected](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#network-and-data-collected)           |
+| Migrating from the WebView SDK                   | [Migrating from the WebView SDK](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#migrating-from-the-webview-sdk)   |
+| Example app                                      | [Example App](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#example-app)                                         |
 
 ## Troubleshooting
 

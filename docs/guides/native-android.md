@@ -218,25 +218,31 @@ The SDK's screens are built for TalkBack, font scaling and touch-target size. An
 
 The SDK's [README](https://github.com/axeptio/native-android-sdk/blob/master/README.md) is the API reference. Go there for:
 
-| Topic                                            | README section                                                                                                                                       |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime permissions                              | [Requesting Android runtime permissions](https://github.com/axeptio/native-android-sdk/blob/master/README.md#requesting-android-runtime-permissions) |
-| Logging                                          | [Logging](https://github.com/axeptio/native-android-sdk/blob/master/README.md#logging)                                                               |
-| When the SDK asks again                          | [When the SDK asks again](https://github.com/axeptio/native-android-sdk/blob/master/README.md#when-the-sdk-asks-again)                               |
-| Consent queries and `ttlDays`                    | [Consent queries](https://github.com/axeptio/native-android-sdk/blob/master/README.md#consent-queries)                                               |
-| Clearing and shutting down                       | [Clearing consent data](https://github.com/axeptio/native-android-sdk/blob/master/README.md#clearing-consent-data)                                   |
-| Listener callbacks and `AxeptioError` cases      | [SDK events](https://github.com/axeptio/native-android-sdk/blob/master/README.md#sdk-events)                                                         |
-| Consent Mode signals, TCF mapping, manifest keys | [Google Consent Mode v2](https://github.com/axeptio/native-android-sdk/blob/master/README.md#google-consent-mode-v2)                                 |
-| `IABTCF_*` keys                                  | [IAB TCF storage (Publisher flow)](https://github.com/axeptio/native-android-sdk/blob/master/README.md#iab-tcf-storage-publisher-flow)               |
-| Java                                             | [Java](https://github.com/axeptio/native-android-sdk/blob/master/README.md#java)                                                                     |
-| Upgrading                                        | [Upgrading from 1.2.x](https://github.com/axeptio/native-android-sdk/blob/master/README.md#upgrading-from-12x)                                       |
-| Network and data collected                       | [Network and data collected](https://github.com/axeptio/native-android-sdk/blob/master/README.md#network-and-data-collected)                         |
-| Migrating from the WebView SDK                   | [Migrating from the WebView SDK](https://github.com/axeptio/native-android-sdk/blob/master/README.md#migrating-from-the-webview-sdk)                 |
-| Upgrading from 1.0.1                             | [Upgrading from 1.0.1](https://github.com/axeptio/native-android-sdk/blob/master/README.md#upgrading-from-101)                                       |
-| `ConsentStatus` values                           | [ConsentStatus reference](https://github.com/axeptio/native-android-sdk/blob/master/README.md#consentstatus-reference)                               |
-| Error handling                                   | [Handling errors](https://github.com/axeptio/native-android-sdk/blob/master/README.md#handling-errors)                                               |
-| Languages                                        | [Localization](https://github.com/axeptio/native-android-sdk/blob/master/README.md#localization)                                                     |
-| Example app                                      | [Example App](https://github.com/axeptio/native-android-sdk/blob/master/README.md#example-app)                                                       |
+| Topic                                | README section                                                                                                                                       |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Init parameters                      | [Before you start](https://github.com/axeptio/native-android-sdk/blob/master/README.md#before-you-start)                                             |
+| Installation, R8 and dependencies    | [Installation](https://github.com/axeptio/native-android-sdk/blob/master/README.md#installation)                                                     |
+| Pin a configuration                  | [Configuration ID (optional)](https://github.com/axeptio/native-android-sdk/blob/master/README.md#configuration-id-optional)                         |
+| Staging                              | [Environment (optional)](https://github.com/axeptio/native-android-sdk/blob/master/README.md#environment-optional)                                   |
+| System permissions                   | [Requesting Android runtime permissions](https://github.com/axeptio/native-android-sdk/blob/master/README.md#requesting-android-runtime-permissions) |
+| Logging                              | [Logging](https://github.com/axeptio/native-android-sdk/blob/master/README.md#logging)                                                               |
+| `ConsentStatus` values               | [ConsentStatus reference](https://github.com/axeptio/native-android-sdk/blob/master/README.md#consentstatus-reference)                               |
+| When the SDK asks again              | [When the SDK asks again](https://github.com/axeptio/native-android-sdk/blob/master/README.md#when-the-sdk-asks-again)                               |
+| Consent queries and `ttlDays`        | [Consent queries](https://github.com/axeptio/native-android-sdk/blob/master/README.md#consent-queries)                                               |
+| Clearing and shutting down           | [Clearing consent data](https://github.com/axeptio/native-android-sdk/blob/master/README.md#clearing-consent-data)                                   |
+| Listener callbacks                   | [SDK events](https://github.com/axeptio/native-android-sdk/blob/master/README.md#sdk-events)                                                         |
+| Consent Mode signals and TCF mapping | [Google Consent Mode v2](https://github.com/axeptio/native-android-sdk/blob/master/README.md#google-consent-mode-v2)                                 |
+| `IABTCF_*` keys                      | [IAB TCF storage (Publisher flow)](https://github.com/axeptio/native-android-sdk/blob/master/README.md#iab-tcf-storage-publisher-flow)               |
+| GPP keys                             | [IAB GPP storage (Brands flow)](https://github.com/axeptio/native-android-sdk/blob/master/README.md#iab-gpp-storage-brands-flow)                     |
+| Analytics events                     | [Analytics events](https://github.com/axeptio/native-android-sdk/blob/master/README.md#analytics-events)                                             |
+| Upgrading from 1.2.x                 | [Upgrading from 1.2.x](https://github.com/axeptio/native-android-sdk/blob/master/README.md#upgrading-from-12x)                                       |
+| Upgrading from 1.0.1                 | [Upgrading from 1.0.1](https://github.com/axeptio/native-android-sdk/blob/master/README.md#upgrading-from-101)                                       |
+| Error handling                       | [Handling errors](https://github.com/axeptio/native-android-sdk/blob/master/README.md#handling-errors)                                               |
+| Java                                 | [Java](https://github.com/axeptio/native-android-sdk/blob/master/README.md#java)                                                                     |
+| Languages                            | [Localization](https://github.com/axeptio/native-android-sdk/blob/master/README.md#localization)                                                     |
+| Network and data collected           | [Network and data collected](https://github.com/axeptio/native-android-sdk/blob/master/README.md#network-and-data-collected)                         |
+| Migrating from the WebView SDK       | [Migrating from the WebView SDK](https://github.com/axeptio/native-android-sdk/blob/master/README.md#migrating-from-the-webview-sdk)                 |
+| Example app                          | [Example App](https://github.com/axeptio/native-android-sdk/blob/master/README.md#example-app)                                                       |
 
 ## Troubleshooting
 
