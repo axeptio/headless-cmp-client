@@ -13,7 +13,7 @@ If you want to draw your own screens and call the API yourself, see [Native app 
 - A project ID, and a configuration ID (`configId`) if you pin one. See [Identifiers](../getting-started/identifiers.md).
 - iOS 17.0 or later, Xcode 16 or later, and Swift 5.9 or later.
 - A staging host for testing, selected with `environment: .staging`. Use production for live data.
-- Optional: App Tracking Transparency (ATT). The SDK can show the ATT prompt. See [ATT and analytics](#att-and-analytics).
+- `NSUserTrackingUsageDescription` in `Info.plist`: the consent flow always shows the App Tracking Transparency prompt. See [ATT and analytics](#att-and-analytics).
 
 Keep the bearer token out of source control. Load it from your build configuration or your server.
 
@@ -143,19 +143,19 @@ To clear the consent, for example on sign-out, call `Axeptio.shared.clearConsent
 
 The SDK sends analytics events for you. The events are the same as those of the WebView and Android SDKs:
 
-| Event                                             | Sent when                                     |
-| ------------------------------------------------- | --------------------------------------------- |
-| `app:open`, `app:close`                           | The app goes to the foreground or background  |
-| `cookies:loaded`                                  | After each `app:open`, with session metadata  |
-| `cookies:open`, `cookies:close`                   | The consent flow is shown or closed           |
-| `cookies:consent:accept`, `reject`, `partial`     | The user confirms a choice                    |
-| `cookies:consent:auto-accept`                     | A consent is saved automatically              |
-| `cookies:vendors:toggle:on` / `off`               | One vendor switch changes                     |
-| `cookies:vendors:toggleall:on` / `off`            | The master switch changes                     |
-| `cookies:googleconsenttypes:toggle:on` / `off`    | One Google Consent Mode switch changes        |
-| `cookies:googleconsenttypes:toggleall:on` / `off` | The Google Consent Mode master switch changes |
-| `cookies:expiration:change`                       | The consent lifetime changes                  |
-| `app:att:authorized`, `app:att:denied`            | The ATT answer is known                       |
+| Event                                             | Sent when                                          |
+| ------------------------------------------------- | -------------------------------------------------- |
+| `app:open`, `app:close`                           | The app goes to the foreground or background       |
+| `cookies:loaded`                                  | After each `app:open`, with session metadata       |
+| `cookies:open`, `cookies:close`                   | The consent flow is shown or closed                |
+| `cookies:consent:accept`, `reject`, `partial`     | The user confirms a choice                         |
+| `cookies:consent:auto-accept`                     | A consent is saved automatically (SDK after 1.4.1) |
+| `cookies:vendors:toggle:on` / `off`               | One vendor switch changes                          |
+| `cookies:vendors:toggleall:on` / `off`            | The master switch changes                          |
+| `cookies:googleconsenttypes:toggle:on` / `off`    | One Google Consent Mode switch changes             |
+| `cookies:googleconsenttypes:toggleall:on` / `off` | The Google Consent Mode master switch changes      |
+| `cookies:expiration:change`                       | The consent lifetime changes (SDK after 1.4.1)     |
+| `app:att:authorized`, `app:att:denied`            | The ATT answer is known                            |
 
 Every event carries the user token and describes the configuration in use. The SDK also reads the visitor's country and subdivision for location-based configurations.
 

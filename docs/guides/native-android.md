@@ -164,24 +164,22 @@ AxeptioSDK.setEventListener(object : AxeptioEventListener {
 
 The analytics events are the same as those of the iOS and WebView SDKs:
 
-| Event                                             | Sent when                                     |
-| ------------------------------------------------- | --------------------------------------------- |
-| `app:open`, `app:close`                           | The app goes to the foreground or background  |
-| `cookies:loaded`                                  | After each `app:open`, with session metadata  |
-| `cookies:open`, `cookies:close`                   | The consent flow is shown or closed           |
-| `cookies:consent:accept`, `reject`, `partial`     | The user confirms a choice                    |
-| `cookies:consent:auto-accept`                     | A consent is saved automatically              |
-| `cookies:vendors:toggle:on` / `off`               | One vendor switch changes                     |
-| `cookies:vendors:toggleall:on` / `off`            | The master switch changes                     |
-| `cookies:googleconsenttypes:toggle:on` / `off`    | One Google Consent Mode switch changes        |
-| `cookies:googleconsenttypes:toggleall:on` / `off` | The Google Consent Mode master switch changes |
-| `cookies:expiration:change`                       | The consent lifetime changes                  |
+| Event                                             | Sent when                                          |
+| ------------------------------------------------- | -------------------------------------------------- |
+| `app:open`, `app:close`                           | The app goes to the foreground or background       |
+| `cookies:loaded`                                  | After each `app:open`, with session metadata       |
+| `cookies:open`, `cookies:close`                   | The consent flow is shown or closed                |
+| `cookies:consent:accept`, `reject`, `partial`     | The user confirms a choice                         |
+| `cookies:consent:auto-accept`                     | A consent is saved automatically (SDK after 1.4.1) |
+| `cookies:vendors:toggle:on` / `off`               | One vendor switch changes                          |
+| `cookies:vendors:toggleall:on` / `off`            | The master switch changes                          |
+| `cookies:googleconsenttypes:toggle:on` / `off`    | One Google Consent Mode switch changes             |
+| `cookies:googleconsenttypes:toggleall:on` / `off` | The Google Consent Mode master switch changes      |
+| `cookies:expiration:change`                       | The consent lifetime changes (SDK after 1.4.1)     |
 
 The Android SDK has no App Tracking Transparency step, so it sends these events without waiting for an answer.
 
 Every event carries the user token and describes the configuration in use. Configuration requests carry `X-Axeptio-Token`, so Axeptio can count the visit.
-
-If Axeptio enables server-side events for your project, Axeptio's servers also emit some events. The SDK's copies of those events are then dropped before sending, so each event is counted once.
 
 ### Server-side events
 

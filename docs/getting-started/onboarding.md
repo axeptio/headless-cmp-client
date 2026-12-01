@@ -87,7 +87,7 @@ Request examples for steps 3 to 5 are in [Consent workflow](./consent-workflow.m
 
 ## 5. Go live
 
-1. Switch the host to `https://headless-api.axeptio.tech/mobile`.
+1. Switch the host to `https://headless-api.axeptio.tech`.
 2. Replace the staging token with the production token.
 3. Call `GET /mobile/auth/me` and confirm `authorized` is `true`.
 4. Submit one consent from a test install, then read it back.

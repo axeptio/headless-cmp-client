@@ -188,16 +188,16 @@ Migrate the seven deprecated names to the widget names before 2027-03-01. Replac
 
 The iOS and Android SDKs send the types below. The headless endpoint does not accept them: a headless batch containing one returns `400 validation_error`. Native traffic (`X-Mobile-Platform: ios` or `android`) is forwarded without validation.
 
-| Type                                       | Sent by         |
-| ------------------------------------------ | --------------- |
-| `cookies:consent:auto-accept`              | iOS and Android |
-| `cookies:expiration:change`                | iOS and Android |
-| `cookies:googleconsenttypes:toggle:on`     | iOS and Android |
-| `cookies:googleconsenttypes:toggle:off`    | iOS and Android |
-| `cookies:googleconsenttypes:toggleall:on`  | iOS and Android |
-| `cookies:googleconsenttypes:toggleall:off` | iOS and Android |
-| `app:att:authorized`                       | iOS only        |
-| `app:att:denied`                           | iOS only        |
+| Type                                       | Sent by         | Available from          |
+| ------------------------------------------ | --------------- | ----------------------- |
+| `cookies:consent:auto-accept`              | iOS and Android | SDK release after 1.4.1 |
+| `cookies:expiration:change`                | iOS and Android | SDK release after 1.4.1 |
+| `cookies:googleconsenttypes:toggle:on`     | iOS and Android | 1.4.1                   |
+| `cookies:googleconsenttypes:toggle:off`    | iOS and Android | 1.4.1                   |
+| `cookies:googleconsenttypes:toggleall:on`  | iOS and Android | 1.4.1                   |
+| `cookies:googleconsenttypes:toggleall:off` | iOS and Android | 1.4.1                   |
+| `app:att:authorized`                       | iOS only        | 1.4.1                   |
+| `app:att:denied`                           | iOS only        | 1.4.1                   |
 
 For when the native SDKs send these, see the [Android guide](../guides/native-android.md) and the [iOS guide](../guides/native-ios.md).
 

@@ -64,7 +64,7 @@ Rate limits are applied per project, per minute, based on your tier. When you ex
 | Pro        | 1,000               |
 | Enterprise | 10,000              |
 
-Every `/mobile/*` response carries the current budget:
+Every authenticated `/mobile/*` response carries the current budget. A `401` carries none of these headers, because authentication runs before the rate limit:
 
 | Header                  | Meaning                                        |
 | ----------------------- | ---------------------------------------------- |
