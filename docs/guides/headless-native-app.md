@@ -85,7 +85,7 @@ curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cook
 Rules for the request body:
 
 - `accept` is a boolean. `token` is the consent token.
-- `preferences.vendors` must have at least one key. Use vendor `name` values, not IDs.
+- `preferences.vendors`: send every vendor shown, with `true` or `false`. Use vendor `name` values, not IDs.
 - The body must be 100 KB or smaller.
 
 Submit again when the user changes a choice. Retry failed submissions with exponential backoff. Keep the pending choice on the device until the server accepts it.

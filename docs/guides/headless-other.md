@@ -77,7 +77,7 @@ curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cook
   }'
 ```
 
-`preferences.vendors` must have at least one key. Use vendor `name` values, not IDs. The body must be 100 KB or smaller. Retry failed submissions with exponential backoff, and keep the pending choice on the device until the server accepts it.
+Send every vendor shown in `preferences.vendors`, with `true` or `false`. Use vendor `name` values, not IDs. The body must be 100 KB or smaller. Retry failed submissions with exponential backoff, and keep the pending choice on the device until the server accepts it.
 
 For the full payload, see [Consent model](../getting-started/consent-model.md).
 

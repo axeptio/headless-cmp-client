@@ -415,7 +415,7 @@ For the full payload schema (including `googleConsentMode`, `preferences.config`
 | `value`            | The `value` field you submitted, or `null` if omitted                                                |
 | `preferences`      | The full preferences object you submitted                                                            |
 
-**Validation behavior**: The API requires `accept` (boolean), `token` (non-empty string), and `preferences.vendors` (object with at least one key). It does not validate vendor keys against your configured vendor list. See [Consent Model: API validation behavior](../getting-started/consent-model.md#api-validation-behavior).
+**Validation behavior**: The API requires `accept` (boolean), `token` (non-empty string), and `preferences.vendors` (an object; send every vendor the user saw). It does not validate vendor keys against your configured vendor list. See [Consent Model: API validation behavior](../getting-started/consent-model.md#api-validation-behavior).
 
 **Responses:** `200` success, `400` validation error, `401` unauthorized, `413` body too large, `500` server error, `503` upstream unavailable
 

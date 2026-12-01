@@ -76,7 +76,7 @@ curl -i -X POST "https://staging-api.axeptio.tech/mobile/analytics/evts" \
   ]'
 ```
 
-**Expected:** `200 OK`. The body is the events backend response, with this shape:
+**Expected:** a `2xx` status passed through from the events backend: `204 No Content` (what staging answered on 2026-12-01), or `200 OK` with this body:
 
 ```json
 {
@@ -113,7 +113,7 @@ curl -i -X POST "https://staging-api.axeptio.tech/mobile/analytics/evts" \
   ]'
 ```
 
-**Expected:** `200 OK` with the same body shape as above, and these headers:
+**Expected:** a `2xx` status as above, and these headers:
 
 ```text
 Deprecation: true

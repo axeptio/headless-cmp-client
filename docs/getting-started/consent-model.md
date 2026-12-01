@@ -27,7 +27,7 @@ When you submit consent via `POST /mobile/consents/{projectId}/cookies/{configId
 | --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `accept`              | boolean | `true` if the user accepts all or some vendors; `false` if they reject all vendors; can also represent a partial acceptance depending on your UI flow |
 | `token`               | string  | The user token from `GET /mobile/token` (16-char lowercase alphanumeric)                                                                              |
-| `preferences.vendors` | object  | Keys are vendor **`name` slugs** from your vendor list; values are `true` (accepted) or `false` (rejected). Must have at least one vendor key.        |
+| `preferences.vendors` | object  | Keys are vendor **`name` slugs** from your vendor list; values are `true` (accepted) or `false` (rejected). Send every vendor shown on the screen, with `true` or `false`; an empty object is accepted but records no vendor choice.        |
 
 ### Optional fields
 
@@ -79,7 +79,7 @@ Example:
 > recognise the user's choices and will prompt them again. See
 > [WebView consent sharing](../guides/webview-consent-sharing.md).
 
-> **Important**: For the `cookies` collection this object must not be empty: include at least one vendor key. TCF submissions are the exception: the choices travel in `preferences.tcString` and `vendors` may be empty ([TCF](../api-reference/tcf.md)).
+> **Important**: Include every vendor shown on the screen. The API accepts an empty object, but then the record holds no vendor choice. For TCF submissions the choices travel in `preferences.tcString` and `vendors` may be empty ([TCF](../api-reference/tcf.md)).
 
 #### `preferences.config` (optional)
 
@@ -439,7 +439,7 @@ A comprehensive consent submission with all optional fields:
 
 - `accept` is a boolean
 - `token` is a non-empty string
-- `preferences.vendors` is an object with at least one key-value pair
+- `preferences.vendors` is an object; include every vendor the user saw
 
 ### What the API does NOT validate
 
