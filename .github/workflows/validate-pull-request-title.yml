@@ -1,15 +1,153 @@
 name: Validate PR title
 
+# Inlined copy of axeptio/tech-scripts/.github/workflows/validate-pull-request-title.yml.
+# This repository is public and tech-scripts is internal: GitHub refuses a public
+# repository's call to an internal reusable workflow, so the shared caller failed at
+# startup on every run. The Linear verification step is left out (no LINEAR_TOKEN_RO here).
+# Keep in step with the tech-scripts copy by hand.
+
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
     branches:
       - master
 
+permissions:
+  pull-requests: write
+  contents: read
+
 jobs:
   validate:
     name: Normalize and validate PR title
-    uses: axeptio/tech-scripts/.github/workflows/validate-pull-request-title.yml@master
-    permissions:
-      pull-requests: write
-      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Normalize PR title format
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          ALLOWED_TYPES: 'build,chore,ci,docs,feat,fix,hotfix,perf,refactor,release,revert,style,test'
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const allowed = process.env.ALLOWED_TYPES.split(',').map(s => s.trim());
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+
+            const original = (pr.title || '').trim();
+            let next = original;
+
+            const alreadyConventional = /^[a-z]+(\([^)]+\))?!?:\s+\S/.test(original);
+            if (alreadyConventional) {
+              core.info('Title already conventional, skipping normalization.');
+            } else {
+              const m =
+                original.match(/^([A-Za-z]+)[/\\]\s*(.+)$/) ||
+                original.match(/^([A-Za-z]+)\s*:\s*(.+)$/) ||
+                original.match(/^([A-Za-z]+)\s*[-–—]\s*(.+)$/);
+
+              if (m) {
+                const t = m[1].toLowerCase();
+                const s = m[2].trim().replace(/\s+/g, ' ');
+                if (allowed.includes(t) && s) next = `${t}: ${s}`;
+              }
+            }
+
+            if (next !== original) {
+              core.info(`Updating title: "${original}" -> "${next}"`);
+              try {
+                await github.rest.pulls.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: pr.number,
+                  title: next,
+                });
+              } catch (err) {
+                core.warning(`Could not update PR title (possibly a fork PR): ${err.message}`);
+              }
+            }
+
+      - name: Enforce semantic PR title
+        uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6 # v6.1.2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          wip: false
+          requireScope: false
+          types: |
+            build
+            chore
+            ci
+            docs
+            feat
+            fix
+            hotfix
+            perf
+            refactor
+            release
+            revert
+            style
+            test
+
+      - name: Ensure ticket ID present and appended to title
+        id: ticket
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          TICKET_PREFIXES: 'SUP|ENG|DAT|ADM|CYB|QUA|CUS|DES|MSK'
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) {
+              core.setFailed('No pull_request context.');
+              return;
+            }
+
+            if (pr.user?.login === 'axeptio-bot') {
+              core.info('PR authored by axeptio-bot — skipping ticket ID requirement.');
+              return;
+            }
+
+            const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const prefixList = (process.env.TICKET_PREFIXES || '').split('|').map((s) => s.trim()).filter(Boolean);
+            if (prefixList.length === 0) {
+              core.setFailed('No valid ticket prefixes configured.');
+              return;
+            }
+            const prefixPattern = prefixList.map(escapeRegex).join('|');
+
+            const title = pr.title || '';
+            const body = pr.body || '';
+            const headRef = pr.head?.ref || '';
+            const text = `${title}\n${body}\n${headRef}`;
+
+            const re = new RegExp(`\\b(${prefixPattern})[\\s_-]*([0-9]+)\\b`, 'i');
+            const m = text.match(re);
+            if (!m) {
+              core.setFailed(`Ticket ID (e.g. ENG-123, SUP-543) not found in title, body, or branch name.`);
+              return;
+            }
+
+            const ticket = `${String(m[1]).toUpperCase()}-${m[2]}`;
+            core.setOutput('ticket', ticket);
+
+            const alreadyInTitle = new RegExp(`\\b${escapeRegex(ticket)}\\b`, 'i').test(title);
+            if (alreadyInTitle) {
+              core.info(`Ticket already present in title: ${ticket}`);
+              return;
+            }
+
+            const trailingTicketRe = new RegExp(`\\s*\\[(${prefixPattern})-\\d+\\]\\s*$`, 'i');
+            const cleaned = title.replace(trailingTicketRe, '').trim();
+            const nextTitle = `${cleaned} [${ticket}]`.trim();
+
+            try {
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                title: nextTitle,
+              });
+              core.info(`Updated PR title to include ticket: ${nextTitle}`);
+            } catch (err) {
+              core.warning(`Could not update PR title (possibly a fork PR): ${err.message}`);
+              core.setFailed(`Ticket ID found (${ticket}) but could not append it to the title.`);
+            }
