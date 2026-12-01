@@ -212,6 +212,7 @@ The SDK's [README](https://github.com/axeptio/native-ios-sdk/blob/master/README.
 | Consent Mode signals, TCF mapping, Info.plist keys | [Google Consent Mode v2](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#google-consent-mode-v2)                                 |
 | Migrating from the WebView SDK                     | [Migrating from the WebView SDK](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#migrating-from-the-webview-sdk)                 |
 | Languages                                          | [Localization](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#localization)                                                     |
+| Error handling                                     | [Handling errors](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#handling-errors)                                               |
 | Example app                                        | [Example App](https://github.com/axeptio/native-ios-sdk/blob/master/README.md#example-app)                                                       |
 
 ## Troubleshooting

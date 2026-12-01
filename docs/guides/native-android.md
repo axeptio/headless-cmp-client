@@ -225,6 +225,10 @@ The SDK's [README](https://github.com/axeptio/native-android-sdk/blob/master/REA
 | Upgrading                                        | [Upgrading from 1.2.x](https://github.com/axeptio/native-android-sdk/blob/master/README.md#upgrading-from-12x)                                       |
 | Network and data collected                       | [Network and data collected](https://github.com/axeptio/native-android-sdk/blob/master/README.md#network-and-data-collected)                         |
 | Migrating from the WebView SDK                   | [Migrating from the WebView SDK](https://github.com/axeptio/native-android-sdk/blob/master/README.md#migrating-from-the-webview-sdk)                 |
+| Upgrading from 1.0.1                             | [Upgrading from 1.0.1](https://github.com/axeptio/native-android-sdk/blob/master/README.md#upgrading-from-101)                                       |
+| `ConsentStatus` values                           | [ConsentStatus reference](https://github.com/axeptio/native-android-sdk/blob/master/README.md#consentstatus-reference)                               |
+| Error handling                                   | [Handling errors](https://github.com/axeptio/native-android-sdk/blob/master/README.md#handling-errors)                                               |
+| Languages                                        | [Localization](https://github.com/axeptio/native-android-sdk/blob/master/README.md#localization)                                                     |
 | Example app                                      | [Example App](https://github.com/axeptio/native-android-sdk/blob/master/README.md#example-app)                                                       |
 
 ## Troubleshooting
