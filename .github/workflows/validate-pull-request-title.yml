@@ -51,6 +51,13 @@ jobs:
               }
             }
 
+            // pull_request runs from a fork get a read-only token, so the title cannot be rewritten.
+            const isFork = pr.head?.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`;
+            if (next !== original && isFork) {
+              core.setFailed(`Fork PRs cannot be retitled by this workflow. Rename the PR to: "${next}"`);
+              return;
+            }
+
             if (next !== original) {
               core.info(`Updating title: "${original}" -> "${next}"`);
               try {
@@ -114,8 +121,14 @@ jobs:
             }
             const prefixPattern = prefixList.map(escapeRegex).join('|');
 
-            const title = pr.title || '';
-            const body = pr.body || '';
+            // The event payload holds the title from before the normalize step; read the live one.
+            const { data: live } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            const title = live.title || '';
+            const body = live.body || '';
             const headRef = pr.head?.ref || '';
             const text = `${title}\n${body}\n${headRef}`;
 
@@ -138,6 +151,12 @@ jobs:
             const trailingTicketRe = new RegExp(`\\s*\\[(${prefixPattern})-\\d+\\]\\s*$`, 'i');
             const cleaned = title.replace(trailingTicketRe, '').trim();
             const nextTitle = `${cleaned} [${ticket}]`.trim();
+
+            const isFork = pr.head?.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`;
+            if (isFork) {
+              core.setFailed(`Fork PRs cannot be retitled by this workflow. Add the ticket to the title: "${nextTitle}"`);
+              return;
+            }
 
             try {
               await github.rest.pulls.update({
