@@ -4,10 +4,10 @@ Before you can call any endpoint, you need two things: an **API token** (for aut
 
 ## What you need
 
-| Credential | What it is | Looks like |
-|------------|-----------|------------|
-| API token (Bearer token) | Authenticates your app to the API | A long string, passed in the `Authorization` header |
-| Project ID (`projectId`) | Identifies your Axeptio project | 24-character hexadecimal string (e.g. `507f1f77bcf86cd799439011`) |
+| Credential               | What it is                        | Looks like                                                        |
+| ------------------------ | --------------------------------- | ----------------------------------------------------------------- |
+| API token (Bearer token) | Authenticates your app to the API | A long string, passed in the `Authorization` header               |
+| Project ID (`projectId`) | Identifies your Axeptio project   | 24-character hexadecimal string (e.g. `507f1f77bcf86cd799439011`) |
 
 ## How to get them
 
@@ -63,15 +63,15 @@ If you get a `401`, double-check that your header uses the exact format `Authori
 
 ## Environments
 
-| Environment | Base URL | When to use |
-|-------------|----------|-------------|
-| Production | `https://headless-api.axeptio.tech` | Live apps, real consent data |
-| Staging | `https://staging-api.axeptio.tech` | Testing, development, experiments |
+| Environment | Base URL                            | When to use                       |
+| ----------- | ----------------------------------- | --------------------------------- |
+| Production  | `https://headless-api.axeptio.tech` | Live apps, real consent data      |
+| Staging     | `https://staging-api.axeptio.tech`  | Testing, development, experiments |
 
 Both environments have Swagger UI for interactive testing:
 
-- Production: https://headless-api.axeptio.tech/mobile/docs
-- Staging: https://staging-api.axeptio.tech/mobile/docs
+- Production: <https://headless-api.axeptio.tech/mobile/docs>
+- Staging: <https://staging-api.axeptio.tech/mobile/docs>
 
 > **Warning**: You may encounter `https://api.axept.io/v1` in older examples or external guides. This is the wrong URL for the headless API. Always use the URLs above.
 
@@ -79,7 +79,7 @@ Both environments have Swagger UI for interactive testing:
 
 Requests to the authenticated endpoints must include the token in the `Authorization` header:
 
-```
+```text
 Authorization: Bearer YOUR_API_TOKEN
 ```
 
@@ -98,7 +98,7 @@ The API token grants full access to your project. Treat it like a password:
 - In mobile apps, store it in the platform's secure storage (iOS Keychain, Android Keystore)
 - In development, use environment variables or a `.env` file (excluded from git)
 
-For platform-specific secure storage guidance, see the [React Native Guide](../platform-guides/react-native.md).
+For platform-specific secure storage guidance, see the [React Native Guide](../guides/react-native.md).
 
 ## Next steps
 

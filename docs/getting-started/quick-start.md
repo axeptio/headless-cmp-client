@@ -30,7 +30,7 @@ You should see:
 }
 ```
 
-Check that `authorized` is `true` and that `projectId` matches your project. If you get a `401`, double-check the `Bearer ` prefix (with a space). See [Credentials](./credentials.md) for troubleshooting.
+Check that `authorized` is `true` and that `projectId` matches your project. If you get a `401`, double-check the `Bearer` prefix (with a space). See [Credentials](./credentials.md) for troubleshooting.
 
 ## Step 2: Fetch your configuration
 
@@ -82,7 +82,7 @@ npm start
 
 Open `examples/react-native/App.js` to see how the API calls from steps 1-3 translate into a real app. The example app is a reference implementation, not a packaged SDK; copy and adapt the patterns for your own UI.
 
-For a guided walkthrough of the example app's code, see the [React Native Guide](../platform-guides/react-native.md).
+For a guided walkthrough of the example app's code, see the [React Native Guide](../guides/react-native.md).
 
 ## Step 5: Integrate in your own code
 
@@ -139,16 +139,17 @@ This matches the snippet in the [README](../../README.md). Store the API token i
 ## Interactive API explorer
 
 Browse and test all endpoints in Swagger UI:
-- Production: https://headless-api.axeptio.tech/mobile/docs
-- Staging: https://staging-api.axeptio.tech/mobile/docs
+
+- Production: <https://headless-api.axeptio.tech/mobile/docs>
+- Staging: <https://staging-api.axeptio.tech/mobile/docs>
 
 Full endpoint reference: [API Reference](../api-reference/overview.md)
 
 ## Common issues
 
-**401 Unauthorized**: Check your token format (`Bearer ` prefix required, with a space). Validate with `GET /mobile/auth/me`. See [Credentials](./credentials.md).
+**401 Unauthorized**: Check your token format (`Bearer` prefix required, with a space). Validate with `GET /mobile/auth/me`. See [Credentials](./credentials.md).
 
-**404 Not Found**: Verify your project ID matches the project associated with your token. For consent retrieval, confirm both `service` and `identifier` query parameters are present.
+**404 Not Found**: Verify your project ID matches the project associated with your token. A consent read with no stored consent is not an error: it returns `200` with `{"accept": false}`, or `404`; show the consent screen. A missing `service` or `identifier` parameter returns `400`.
 
 **Empty response on consent retrieval**: The `service` and `identifier` query parameters are both required. Without them, the endpoint will not return the expected data.
 

@@ -15,6 +15,7 @@ This example demonstrates how to build a custom consent management interface in 
 ## Quick Start
 
 ### Prerequisites
+
 - Node.js 18+ and npm/yarn (`npm test` uses the built-in `node:test` runner)
 - Expo CLI: `npm install -g expo-cli`
 - iOS Simulator (Mac) or Android emulator
@@ -52,9 +53,10 @@ npm run web
 ## Architecture
 
 ### Single File Implementation
+
 The entire demo is contained in `App.js` for simplicity:
 
-```
+```text
 App.js
 ├── Configuration (API endpoints, Project ID)
 ├── State Management (React hooks)
@@ -66,12 +68,14 @@ App.js
 ### Key Components
 
 #### Consent Modal
+
 - Privacy-focused UI with vendor list
 - Individual toggle switches for each vendor
 - Accept All / Save Preferences buttons
 - Quick actions for select/deselect all
 
 #### API Integration
+
 ```javascript
 // Fetch configuration
 GET /mobile/configurations/{projectId}
@@ -86,6 +90,7 @@ GET /mobile/client/{projectId}/consents/{token}?identifier={configId}&service=co
 ## Features
 
 ### Vendor Management
+
 Vendors are fetched live from `GET /mobile/vendors/{projectId}` and rendered with their logo, title
 and description. Each toggle is keyed on the vendor's **`name` slug** from that response (e.g.
 `googletagmanager`) — that is the key the consent store matches on, not the 24-hex `id` and not the
@@ -93,6 +98,7 @@ display title. If the vendor list cannot be loaded the modal says so rather than
 placeholder vendors, because placeholder keys would produce a consent nothing can read.
 
 ### User Actions
+
 1. **Manage Consent** - Opens the privacy settings modal
 2. **Check Status** - Retrieves current consent from API
 3. **Accept All** - Grants consent for all vendors
@@ -100,15 +106,17 @@ placeholder vendors, because placeholder keys would produce a consent nothing ca
 5. **Open Checkout (share consent)** - Opens the configurable Checkout URL in a Custom Tab with `?axeptio_token=` appended, so the Axeptio web widget on that page stays hidden
 
 ### Visual Feedback
+
 - Success alerts for saved consent
 - API response details
 - Current consent status display
 - Loading indicators during API calls
 
 ### Consent Sharing (WebView / Custom Tab)
+
 Demonstrates propagating native consent into a web page (checkout, account area, etc.) so the Axeptio web widget does not prompt again. The app reuses the same user token for both the headless consent submission and the web URL, appending `?axeptio_token=<token>` before opening the page in a Chrome Custom Tab / `SFSafariViewController` via `expo-web-browser`.
 
-Set the target page under **Settings → Checkout URL**. The mechanism, requirements, and caveats are documented in [WebView Consent Sharing](../../docs/platform-guides/webview-consent-sharing.md).
+Set the target page under **Settings → Checkout URL**. The mechanism, requirements, and caveats are documented in [WebView Consent Sharing](../../docs/guides/webview-consent-sharing.md).
 
 > **Note:** Cross-context sharing only resolves on the **Production** environment — the public web widget reads the same consent store that Production headless writes to. Submit a `cookies` consent first; a fresh token with no consent behind it will still show the widget.
 
@@ -136,14 +144,14 @@ accepts. A real project needs a real bearer token — see
 
 ## API Endpoints Used
 
-| Path (relative to API_BASE) | Method | Purpose |
-|----------|--------|---------|
-| `/configurations/{projectId}` | GET | Fetch project configuration and configId |
-| `/vendors/{projectId}` | GET | Fetch vendor list |
-| `/token` | GET | Generate a consent user token |
-| `/consents/{projectId}/cookies/{configId}` | POST | Submit user consent |
-| `/client/{projectId}/consents/{token}?identifier={configId}&service=cookies` | GET | Retrieve consent status |
-| `/auth/me` | GET | Validate bearer token |
+| Path (relative to API_BASE)                                                  | Method | Purpose                                  |
+| ---------------------------------------------------------------------------- | ------ | ---------------------------------------- |
+| `/configurations/{projectId}`                                                | GET    | Fetch project configuration and configId |
+| `/vendors/{projectId}`                                                       | GET    | Fetch vendor list                        |
+| `/token`                                                                     | GET    | Generate a consent user token            |
+| `/consents/{projectId}/cookies/{configId}`                                   | POST   | Submit user consent                      |
+| `/client/{projectId}/consents/{token}?identifier={configId}&service=cookies` | GET    | Retrieve consent status                  |
+| `/auth/me`                                                                   | GET    | Validate bearer token                    |
 
 ### Consent Payload Structure
 
@@ -182,6 +190,7 @@ This is exactly what the app sends:
 ```
 
 Notes on the payload:
+
 - `accept` reflects whether any vendor was accepted, not which button was pressed.
 - `googleConsentMode` lives **inside** `preferences`; at the top level it is silently ignored.
 - All seven Google Consent Mode v2 signals are sent, derived from the accepted vendors' `type`
@@ -192,12 +201,15 @@ See [Consent Model](../../docs/getting-started/consent-model.md) for the full sc
 ## Customization
 
 ### Styling
+
 All styles are in the `StyleSheet` at the bottom of `App.js`. Key colors:
+
 - Primary Green: `#32C832` (Axeptio brand)
 - Text: `#2c3e50` (dark) / `#7f8c8d` (muted)
 - Background: `#f8f9fa` (light gray)
 
 ### Adding Vendors
+
 Vendors come from the project configuration, not from the app — add them in the Axeptio back-office
 and they appear in the modal on next launch. To point the demo at your own project, change the
 Project ID under **Settings**.
@@ -216,6 +228,7 @@ fragment handling, percent-encoding, and the missing-argument cases. Uses Node's
 runner, so there are no extra dependencies.
 
 ### Manual Testing Checklist
+
 - [ ] Modal opens and closes properly
 - [ ] Vendor toggles work independently
 - [ ] Select/Deselect all functions work
@@ -228,7 +241,9 @@ runner, so there are no extra dependencies.
 - [ ] With consent submitted (Production), the web widget stays hidden; with a fresh token it appears
 
 ### API Response Monitoring
+
 The app displays full API responses in alerts for debugging:
+
 - HTTP status codes
 - Response body (JSON)
 - Error messages
@@ -259,4 +274,3 @@ This is a **demo implementation**. For production, consider:
   "react-native-modal": "^13.0.1"
 }
 ```
-

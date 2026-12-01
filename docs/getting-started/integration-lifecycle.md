@@ -6,7 +6,7 @@ Before starting, make sure you have your credentials: [Get your credentials](./c
 
 ## The six-step flow
 
-```
+```text
 1. Authenticate        ← Validate your API token
 2. Fetch configuration ← Get your default configId
 3. Fetch vendors       ← Get the vendor list for your UI
@@ -191,7 +191,8 @@ curl https://headless-api.axeptio.tech/mobile/token \
 
 **What to check**: The response contains a `token` (16-character lowercase alphanumeric string).
 
-**Important**: 
+**Important**:
+
 - Generate one token per user (or per device in a mobile app)
 - Tokens do not expire
 - Store the token in secure storage (iOS Keychain, Android Keystore) so you can reuse it for future consent submissions
@@ -208,6 +209,7 @@ curl https://headless-api.axeptio.tech/mobile/token \
 **Endpoint**: `POST /mobile/consents/{projectId}/cookies/{configId}`
 
 **What you need**:
+
 - `projectId` (from step 1)
 - `configId` (from step 2)
 - User `token` (from step 4)
@@ -274,6 +276,7 @@ curl -X POST https://headless-api.axeptio.tech/mobile/consents/507f1f77bcf86cd79
 **Endpoint**: `GET /mobile/client/{projectId}/consents/{token}`
 
 **What you need**:
+
 - `projectId` (from step 1)
 - User `token` (from step 4)
 - Query parameters: `identifier` (your `configId` from step 2) and `service` (the collection type, e.g. `cookies`)
@@ -344,27 +347,32 @@ This is the most common pattern and avoids generating unnecessary tokens.
 
 ### Pattern 3: Pre-built UI
 
-If you're using one of Axeptio's native SDKs (iOS, Android, Flutter) instead of building custom UI, those SDKs handle steps 2–5 internally. You still need to set up credentials (step 1) and handle the token (step 4).
+If you use one of Axeptio's native SDKs ([Android](../guides/native-android.md) or [iOS](../guides/native-ios.md)) instead of building custom UI, the SDK runs steps 2–6 internally, including the user token. You still need the project, bearer token and configuration from step 1.
 
 ---
 
 ## Troubleshooting
 
 **Step 1 fails (401 Unauthorized)**
+
 - Check your Bearer token format: `Authorization: Bearer YOUR_API_TOKEN` (note the space)
 - Confirm your token is correct in [Credentials](./credentials.md)
 
 **Step 2 or 3 returns empty**
+
 - Confirm your `projectId` is correct
 - Confirm you have an active subscription (see [Credentials](./credentials.md))
 
 **Step 5 fails**
+
 - Confirm the `token` value is correct and in the request body (not header)
-- Confirm the `preferences.vendors` object is not empty
+- Confirm `preferences.vendors` is present and is an object. An empty object is accepted but records no vendor choice, so send every vendor the user saw
 - See [Consent Model](./consent-model.md) for the full payload schema
 
-**Step 6 returns empty or 404**
-- Confirm both `identifier` and `service` query parameters are present
+**Step 6 returns `{"accept": false}` or 404**
+
+- No consent is stored for this token and configuration: show the consent screen
+- Missing `identifier` or `service` returns 400, not 404
 - Confirm the token matches the one from step 4
 - Check that you submitted consent for this token in step 5
 
@@ -373,7 +381,7 @@ If you're using one of Axeptio's native SDKs (iOS, Android, Flutter) instead of 
 ## Next steps
 
 - Understand the consent payload in detail: [Consent Model](./consent-model.md)
-- Implement this flow in your platform: [React Native Guide](../platform-guides/react-native.md)
+- Implement this flow in your app: pick one of the [integration guides](../../README.md#integration-guides)
 - Explore Google Consent Mode: [Consent Model: Google Consent Mode v2](./consent-model.md#google-consent-mode-v2)
 
 ---

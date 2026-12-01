@@ -13,23 +13,24 @@ that cannot hold a credential.
 
 ## Authenticated geolocation
 
-```
+```text
 GET /mobile/geolocation/{projectId}
 ```
 
 **Headers:** `Authorization: Bearer YOUR_API_TOKEN`
 
 **Path parameters:**
+
 - `projectId`: Your project identifier (24-char hex)
 
 **Query parameters (all optional):**
 
-| Parameter | Description |
-|-----------|-------------|
-| `language` | ISO 639-1 preference, used to break ties between configurations |
-| `platform` | Preferred platform flavour of the resolved configuration; falls back to any available one |
-| `country` | **Non-production only.** Override the detected country (`FR`, `US`, `GB`, …). Ignored in production |
-| `region` | **Non-production only.** Override the detected subdivision (`QC`, …). Ignored in production |
+| Parameter  | Description                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| `language` | ISO 639-1 preference, used to break ties between configurations                                     |
+| `platform` | Preferred platform flavour of the resolved configuration; falls back to any available one           |
+| `country`  | **Non-production only.** Override the detected country (`FR`, `US`, `GB`, …). Ignored in production |
+| `region`   | **Non-production only.** Override the detected subdivision (`QC`, …). Ignored in production         |
 
 **Example:**
 
@@ -69,15 +70,27 @@ curl "https://headless-api.axeptio.tech/mobile/geolocation/YOUR_PROJECT_ID?langu
 
 **Field notes:**
 
-| Field | Description |
-|-------|-------------|
-| `geolocation.source` | `cloudflare` (edge-detected), `override` (you passed `country`/`region` in a non-production environment), or `none` |
-| `regulation.code` | The applicable regulation; one of `availableRegulations` |
-| `regulation.isDefault` | `true` when no regulation matched and the project default was used |
-| `resolvedConfig.configId` | The `configId` to use for vendors and for the consent submission |
-| `resolvedConfig.matchMode` | How it was chosen: `country-exact`, `subdivision`, `regulation`, or `fallback` |
-| `resolvedConfig.isFallback` | `true` when nothing matched and a catch-all configuration was used |
-| `next.vendorsEndpoint` | Ready-made path for the next call — follow it rather than building it yourself |
+| Field                       | Description                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `geolocation.source`        | `cloudflare` (edge-detected), `override` (you passed `country`/`region` in a non-production environment), or `none` |
+| `regulation.code`           | The applicable regulation; one of `availableRegulations`                                                            |
+| `regulation.isDefault`      | `true` when no regulation matched and the project default was used                                                  |
+| `resolvedConfig.configId`   | The `configId` to use for vendors and for the consent submission                                                    |
+| `resolvedConfig.matchMode`  | How it was chosen: `subdivision`, `country-exact`, `country-group`, `regulation`, or `fallback`                     |
+| `resolvedConfig.isFallback` | `true` when nothing matched and the project's geolocation fallback configuration was used                           |
+| `next.vendorsEndpoint`      | Ready-made path for the next call — follow it rather than building it yourself                                      |
+
+**How a configuration is chosen.** The first step that matches wins, in this order:
+
+1. `subdivision`: a configuration whose subdivision list contains the visitor's subdivision.
+2. `country-exact`: a configuration for exactly one country that matches the visitor's country.
+3. `country-group`: a configuration whose country list (more than one country) contains the visitor's country.
+4. `regulation`: a configuration for the regulation that applies to the visitor.
+5. `fallback`: the project's `geolocationFallbackConfigId`, when it is set.
+
+Within a step, a platform-specific configuration is preferred, then the language match.
+
+A configuration's `country` is a single code (`FR`) or an array of codes. When the back office has no valid value, it is returned as `"Unknown"`.
 
 **Responses:** `200` resolved, `401` unauthorized, `403` forbidden, `404` project or configuration not found, `405` method not allowed, `409` conflicting configuration, `429` rate limited, `502`/`503`/`504` upstream failure
 
@@ -85,7 +98,7 @@ curl "https://headless-api.axeptio.tech/mobile/geolocation/YOUR_PROJECT_ID?langu
 
 ## Public (unauthenticated) geolocation
 
-```
+```text
 GET /public/geolocation/{projectId}
 GET /public/geolocation/{projectId}.js
 ```

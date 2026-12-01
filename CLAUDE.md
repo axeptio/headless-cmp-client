@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is the Axeptio Headless CMP Client repository — public documentation and React Native example for integrating Axeptio's consent management solution. React Native is the current implemented platform; iOS, Android, and Flutter are on the roadmap.
+This is the Axeptio Headless CMP Client repository — public documentation and React Native example for integrating Axeptio's consent management solution. The guide has four integration paths: native Android SDK, native iOS SDK, headless API for native apps, headless API for other stacks (React Native, Flutter, Unity, web views). Every path lists the headless API as its requirement.
 
 ## Core Concepts
 
@@ -29,35 +29,47 @@ The clients interact with the Axeptio mobile API:
 
 ## Repository Structure
 
-```
+```text
 headless-cmp-client/
 ├── docs/
 │   ├── api-reference/
 │   │   ├── overview.md          # Full endpoint catalog, rate limits, error codes
-│   │   ├── geolocation.md       # /mobile/geolocation + /public/geolocation
+│   │   ├── events.md            # Analytics events contract, server-emitted events
+│   │   ├── geolocation.md       # /mobile/geolocation + /public/geolocation, matching order
+│   │   ├── tcf.md               # IAB TCF v2.2 endpoints
+│   │   ├── changelog.md         # /mobile/changelog, deprecations and sunsets
+│   │   ├── stats.md             # /stats endpoint
 │   │   └── terms.md             # Terms & Conditions content, PDF, `terms` collection
 │   ├── getting-started/
+│   │   ├── onboarding.md        # Provisioning to production go-live
 │   │   ├── quick-start.md       # 5-minute integration guide
+│   │   ├── consent-workflow.md  # Resolve config, read, show, submit, share
 │   │   ├── credentials.md       # Obtaining and validating the API token
 │   │   ├── authentication.md    # Bearer tokens, secure storage, error handling
 │   │   ├── identifiers.md       # projectId, configId, user token, bearer token
 │   │   ├── consent-model.md     # Consent payload and response schema
 │   │   └── integration-lifecycle.md  # Six-step flow with cURL per step
-│   └── platform-guides/
-│       ├── react-native.md      # Example-app walkthrough, secure storage, retries
-│       ├── webview-consent-sharing.md  # Share consent via ?axeptio_token=
-│       └── mobile-integration-reference.md  # Multi-platform reference (iOS/Android/RN)
+│   ├── guides/
+│   │   ├── native-android.md    # Axeptio native Android SDK
+│   │   ├── native-ios.md        # Axeptio native iOS SDK (ATT gating)
+│   │   ├── headless-native-app.md  # Native app, own UI, headless API
+│   │   ├── headless-other.md    # React Native, Flutter, Unity, web views
+│   │   ├── react-native.md      # Example-app walkthrough, secure storage, retries
+│   │   └── webview-consent-sharing.md  # Share consent via ?axeptio_token=
+│   └── ui/
+│       ├── screens.md           # Screen → API fields and button payloads
+│       └── accessibility.md     # WCAG 2.2 AA per component
 └── examples/
     └── react-native/            # Working Expo demo with consent modal
 ```
 
 ## Development Status
 
-**Current State**: React Native documentation and example are complete. Other platforms are on the roadmap.
+**Current State**: Integration guides for native Android, native iOS, headless native apps and other stacks are published; the React Native example is complete.
 
-- Documentation: Quick start, authentication, API reference, and React Native guide — all complete
+- Documentation: onboarding, consent workflow, UI and accessibility, events, API reference, four integration guides
 - Examples: `examples/react-native/` — working Expo demo
-- iOS, Android, Flutter: roadmap
+- Native SDKs: documented in `docs/guides/native-*.md`; SDK sources live in their own repos
 
 ## Common Development Tasks
 
@@ -106,8 +118,6 @@ All SDKs should implement these core patterns:
 
 ## Related Resources
 
-- Main API Repository: https://github.com/axeptio/headless-cmp
-- Widget Client: https://github.com/axeptio/widget-client
 - API Documentation: https://staging-api.axeptio.tech/mobile/docs/widget
 - Support: cmp-support@axeptio.eu
 

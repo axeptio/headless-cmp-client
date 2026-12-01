@@ -17,6 +17,7 @@ The repo includes a working example app at [`examples/react-native/`](../../exam
 ## The example app
 
 The example app is a single-file Expo app (`App.js`) that demonstrates:
+
 - Fetching configuration and vendors from the API
 - Rendering a custom consent modal with vendor toggles
 - Submitting consent and reading it back
@@ -359,11 +360,12 @@ NetInfo.addEventListener(state => {
 This repo provides an API and a reference implementation. It is not a packaged SDK. There is no `npm install @axeptio/headless-cmp` or equivalent. You integrate by making HTTP calls to the API endpoints and building your own UI.
 
 If you want a pre-built consent UI instead of building your own, Axeptio offers native SDKs that use WebView rendering:
+
 - iOS: `axeptio-ios-sdk`
 - Android: `axeptio-android-sdk`
 - Flutter: `flutter-sdk`
 
-These are separate products from this headless repo. See [Multi-Platform Overview](./mobile-integration-reference.md) for guidance on choosing between them.
+These are separate products from this headless repo. See [Other platforms](./headless-other.md) for guidance on choosing between them.
 
 ---
 
