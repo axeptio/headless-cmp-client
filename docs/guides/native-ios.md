@@ -6,6 +6,15 @@ The headless API is a requirement of the SDK. Your app needs a bearer token and 
 
 If you want to draw your own screens and call the API yourself, see [Native app with its own UI](./headless-native-app.md).
 
+## Versions
+
+This guide covers:
+
+| Component  | Version                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| iOS SDK    | 1.4.1. Events marked "SDK release after 1.4.1" need the next release                                                      |
+| Mobile API | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. Server-side events need 0.27.0 or later |
+
 ## Requirements
 
 - An Axeptio project set up for mobile in the back-office. See [Onboarding](../getting-started/onboarding.md).

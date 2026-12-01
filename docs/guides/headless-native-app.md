@@ -6,6 +6,14 @@ Your app owns the screens, the storage and the retries. Axeptio provides the con
 
 If you want Axeptio's screens, use the [iOS SDK](./native-ios.md) or the [Android SDK](./native-android.md) instead.
 
+## Versions
+
+This guide covers:
+
+| Component  | Version                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile API | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. Server-side `cookies:open` and the stricter event validation need 0.28.0 |
+
 ## Requirements
 
 - An Axeptio project set up for mobile in the back-office. See [Onboarding](../getting-started/onboarding.md).

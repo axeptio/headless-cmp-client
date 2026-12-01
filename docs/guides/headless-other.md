@@ -15,6 +15,14 @@ Pick your platform:
 
 For a native iOS or Android app with its own screens, see [Native app with its own UI](./headless-native-app.md). For the Axeptio SDKs, see the [iOS SDK](./native-ios.md) and the [Android SDK](./native-android.md).
 
+## Versions
+
+This guide covers:
+
+| Component  | Version                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile API | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. Server-side `cookies:open` and the stricter event validation need 0.28.0 |
+
 ## Requirements
 
 - An Axeptio project set up for mobile in the back-office. See [Onboarding](../getting-started/onboarding.md).
