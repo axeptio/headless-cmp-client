@@ -118,8 +118,6 @@ All SDKs should implement these core patterns:
 
 ## Related Resources
 
-- Main API Repository: https://github.com/axeptio/headless-cmp
-- Widget Client: https://github.com/axeptio/widget-client
 - API Documentation: https://staging-api.axeptio.tech/mobile/docs/widget
 - Support: cmp-support@axeptio.eu
 
