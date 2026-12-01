@@ -135,7 +135,7 @@ jobs:
             });
             const title = live.title || '';
             const body = live.body || '';
-            const headRef = pr.head?.ref || '';
+            const headRef = live.head?.ref || '';
             const text = `${title}\n${body}\n${headRef}`;
 
             const re = new RegExp(`\\b(${prefixPattern})[\\s_-]*([0-9]+)\\b`, 'i');
