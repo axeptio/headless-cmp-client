@@ -68,7 +68,7 @@ Each component below must pass its checks. Use the platform's native control whe
 - Announced as on or off. The new state is announced after each toggle.
 - On and off differ by thumb position and a text or icon cue.
 - Track and thumb reach 3:1 contrast against the background, in both themes and in the off state.
-- Essential items show "Always on" as text and are announced as not adjustable. Do not show a dead switch.
+- Vendors on read-only steps (`info`, `partners`) have no switch and no "Always on" label, as on the web CMP. Present them as a plain list, not as controls. Do not show a dead switch.
 
 ### 6. "Manage consent" entry
 

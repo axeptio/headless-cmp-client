@@ -46,7 +46,7 @@ curl -X POST https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cooki
   -H "Authorization: Bearer <BEARER_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
-    "accept": true,
+    "accept": false,
     "token": "<CONSENT_TOKEN>",
     "preferences": {
       "vendors": {
@@ -58,16 +58,13 @@ curl -X POST https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cooki
         "analytics_storage": "granted",
         "ad_storage": "denied",
         "ad_user_data": "denied",
-        "ad_personalization": "denied",
-        "functionality_storage": "granted",
-        "personalization_storage": "denied",
-        "security_storage": "granted"
+        "ad_personalization": "denied"
       }
     }
   }'
 ```
 
-Vendor keys are the vendor `name` slug, not the `id`. Send all seven Google Consent Mode v2 signals inside `preferences`. The full schema is in [Consent model](./consent-model.md).
+Vendor keys are the vendor `name` slug, not the `id`. Send the four Google Consent Mode v2 signals inside `preferences` when the Google Consent Mode step is shown. `accept` is `true` only when every counted choice is on: see [Buttons and what they send](../ui/screens.md#buttons-and-what-they-send). The full schema is in [Consent model](./consent-model.md).
 
 A `2xx` response means the choice is stored. Apply it locally at once. If the request fails because you are offline, or the response is `429` or `5xx`, queue it and retry with back-off. Do not ask the user again because a request failed.
 
@@ -79,11 +76,12 @@ After a `200`, store `{ token, configId, collection, accept, preferences, create
 
 The API does not decide when to show the screens again: your app does, with the same rules as the Axeptio web CMPs and SDKs. Show the screens again for a user who already consented when one of these is true:
 
-| Reason                                   | Cookies configuration                                                                                        | TCF configuration                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| The consent lifetime has passed          | 190 days after the record's `createdAt`                                                                      | `expirationTtlDays` days (1 to 190), else 190         |
-| The configuration asks for a new consent | `askNewConsent` is `true` and a vendor in the current list has no choice in the stored `preferences.vendors` | `askNewConsent` is `true` and the CMP version changed |
-| Another configuration is resolved        | The `configId` differs from the stored record's `identifier`, for example another language or country        | Same                                                  |
+| Reason                                   | Cookies configuration                                                                                                                                                     | TCF configuration                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| The consent lifetime has passed          | 190 days after the record's `createdAt`                                                                                                                                   | `expirationTtlDays` days (1 to 190), else 190         |
+| The configuration asks for a new consent | `askNewConsent` is `true` and a vendor in the current list has no choice in the stored `preferences.vendors`                                                              | `askNewConsent` is `true` and the CMP version changed |
+| The user chose Continue without consent  | `discardConsentExpiration`: `days` after `discardConsentExpirationDays` days; `session` or `page` at the next app session; `sameAsAccept` or absent, the consent lifetime | —                                                     |
+| Another configuration is resolved        | The `configId` differs from the stored record's `identifier`, for example another language or country                                                                     | Same                                                  |
 
 `askNewConsent` and `expirationTtlDays` are on each entry of `GET /mobile/configurations/{projectId}`, and are left out when the project does not set them. Without `askNewConsent`, a changed vendor list never asks again, and a removed vendor never counts. The lifetime is fixed when the consent is saved: a later change of `expirationTtlDays` applies to new consents only.
 

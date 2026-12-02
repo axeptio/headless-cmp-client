@@ -26,7 +26,7 @@ Each entry in `categories[]` is one step. Use these fields to decide how to rend
 - Skip a step when `count` is `0`.
 - Never let the user toggle a read-only vendor.
 
-A vendor on a read-only step records the value of the action that saves the choice. Accept all records `true`. Reject all records `false`. A `partners` step never decides a vendor's value. The web widget applies the same rule.
+A vendor on an `info` step is always recorded as `true`, whatever saves the choice, Reject all included. It is not counted for `accept`, so a refusal stays `accept: false`. A vendor on a `partners` step has no switch: Accept all records `true`, Reject all and Save my choices record `false`. The web CMP applies the same rules.
 
 ### `hiddenVendors`
 
@@ -42,13 +42,15 @@ A vendor with no `name` is shown with its title, or its `id` if there is no titl
 
 Every button below submits a consent with `POST /mobile/consents/{projectId}/cookies/{configId}`. These are the only controls that submit consent.
 
-| Button          | `accept`                           | `preferences.vendors` | `preferences.googleConsentMode`                                                                     |
-| --------------- | ---------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
-| Accept all      | `true`                             | Every vendor `true`   | All purposes `granted`                                                                              |
-| Reject all      | `false`                            | Every vendor `false`  | All purposes `denied`                                                                               |
-| Save my choices | `true` if any counted vendor is on | The user's switches   | Derived from the switches: analytics sets `analytics_storage`, advertising sets the `ad_*` purposes |
+| Button                                  | `accept`                                    | `preferences.vendors`                                          | `preferences.googleConsentMode`                                        |
+| --------------------------------------- | ------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Accept all                              | `true`                                      | Every vendor `true`                                            | The four signals `granted`                                             |
+| Reject all, or Continue without consent | `false`                                     | Every vendor `false`, except `info` step vendors: `true`       | The four signals `denied`                                              |
+| Save my choices                         | `true` only when every counted choice is on | The user's switches. `info` vendors `true`, `partners` `false` | From the Google Consent Mode step switches. An untouched one: `denied` |
 
-Send all seven Google Consent Mode v2 signals inside `preferences`: `ad_storage`, `analytics_storage`, `ad_user_data`, `ad_personalization`, `functionality_storage`, `personalization_storage` and `security_storage`. The API ignores `googleConsentMode` at the top level.
+Counted choices are every vendor except those on an `info` step, plus each of the four Google signals when the block is sent. A partial choice is `accept: false`. When `info` step vendors are the only vendors and there is no Google Consent Mode step, only Accept all sends `accept: true`.
+
+Send the four Google Consent Mode v2 signals inside `preferences`, with `version: 2`: `analytics_storage`, `ad_storage`, `ad_user_data` and `ad_personalization`. Send the block only when the configuration shows the Google Consent Mode step. The signals come from that step, never from vendor categories. Leave out `functionality_storage`, `personalization_storage` and `security_storage`: the web CMP and the native SDKs never send them. The API ignores `googleConsentMode` at the top level.
 
 Example payload for Accept all:
 
@@ -63,10 +65,7 @@ Example payload for Accept all:
       "analytics_storage": "granted",
       "ad_storage": "granted",
       "ad_user_data": "granted",
-      "ad_personalization": "granted",
-      "functionality_storage": "granted",
-      "personalization_storage": "granted",
-      "security_storage": "granted"
+      "ad_personalization": "granted"
     }
   }
 }
@@ -75,6 +74,8 @@ Example payload for Accept all:
 ## Google Consent Mode step
 
 When the configuration enables Google Consent Mode, `screens.googleConsentMode` describes its step. The object is always present in `screens`.
+
+Show the step only when `configurations[].googleConsentMode.display` is `true`. Its `position` sets where: `last` shows it after the last purpose step. Any other value, or none, shows it right after the welcome screen. Show one switch per signal in `parameters[]`, all off until the user acts.
 
 | Field          | Type           | Use                                                                                            |
 | -------------- | -------------- | ---------------------------------------------------------------------------------------------- |
@@ -97,11 +98,15 @@ From the categories endpoints (`GET /mobile/vendors/{projectId}/{configId}/categ
 
 From `GET /mobile/configurations/{projectId}`, per configuration:
 
-- **Button labels.** `buttons` holds the labels set in the back office, one key per label, such as `acceptAll`, `dismiss`, `configure`, `nextStep`, `prevStep` and `toggleAll`. Show the served label when it is present, and your own label otherwise.
+- **Button labels.** `buttons` holds the labels set in the back office, one key per label, on each `configurations[]` entry. Brands keys include `acceptAll`, `dismiss`, `configure`, `continueWithoutConsent`, `nextStep`, `prevStep` and `toggleAll`. `dismiss` labels Reject all, for example "No, thanks". `continueWithoutConsent` labels the continue-without-consent control. TCF configurations carry `manageCookies`. Show the served label when it is present, and your own label otherwise.
 - **Welcome header.** `headerMedia` is an `https` image URL for the top of the welcome screen, with `headerMediaAltText` as its alternative text. `headerMediaType` is always `image`, and is present only with `headerMedia`. Videos are not served yet.
 - **Illustration size.** `imageSize` is `small`, `medium` or `large`.
 - **Purpose illustrations.** `showPurposeIllustrations` (boolean) says whether the welcome screen shows an illustration next to each purpose. It is omitted when the back office has not set it.
 - **Dismiss expiry.** `discardConsentExpiration` is `page`, `session`, `days` or `sameAsAccept`. Any other value is omitted. `discardConsentExpirationDays` is a positive integer, also when the back office stores it as a digit string.
+- **Reject all button.** `allowOptOut` `false` or absent hides Reject all on the welcome screen.
+- **Continue without consent.** Shown only when `allowOptOut` is not `true` and `showContinueWithoutConsent` is `true`. It sends the same consent as Reject all. `discardConsentPosition` places it: `top` (default) above the screen, `inner` inside it, `below_title` under the title. For when to ask again, see [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
+- **Equal buttons.** `sameWeightForAcceptAndRejectButtons` `true` gives Accept all the same visual weight as Reject all.
+- **Purposes on the welcome screen.** `showPurposes` `true` lists one row per purpose step that has vendors, plus the Google Consent Mode step. `info` and `partners` steps are never listed. Each row has a switch and opens its step. Once the user changes a switch, Accept all becomes a Confirm button that saves those choices.
 - **GPP welcome.** A GPP configuration (`isGpp` is `true`) carries `allowOptOut`, `sameWeightForAcceptAndRejectButtons`, `showPurposes`, `showContinueWithoutConsent` and the `discardConsent*` settings from its `gpp_welcome` step.
 - **Brand colour.** `primaryColor` can be 8-digit hex `#RRGGBBAA`, alpha last, when the back office holds an `rgb()`, `rgba()`, `hsl()` or `hsla()` colour. Parse both 6- and 8-digit hex.
 - **TCF Google Consent Mode switch.** A TCF configuration's `googleConsentMode` can carry `display` (boolean), as Brands configurations already do.

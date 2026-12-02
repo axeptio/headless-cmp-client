@@ -158,7 +158,7 @@ When Axeptio turns on server-side events for your project, the API records `cook
 
 ### Google Consent Mode v2
 
-Show the `screens.googleConsentMode` step, send the seven signals with the consent, and forward them to your Google SDK yourself. Details: [Google Consent Mode step](../ui/screens.md#google-consent-mode-step).
+Show the `screens.googleConsentMode` step, send its four signals with the consent, and forward them to your Google SDK yourself. Details: [Google Consent Mode step](../ui/screens.md#google-consent-mode-step).
 
 ## React Native
 

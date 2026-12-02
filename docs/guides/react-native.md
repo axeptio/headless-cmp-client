@@ -46,7 +46,7 @@ The app uses these dependencies:
 
 The entire implementation lives in `App.js`. There is no separate SDK, no installable package, and no pre-built components. The app is a reference implementation: read it, understand the API calls, then build your own UI.
 
-> The example app is kept in sync with this guide: it keys `preferences.vendors` on the vendor `name` slug, derives `accept` from the user's choices, and sends all seven Google Consent Mode v2 signals inside `preferences`.
+> The example app is kept in sync with this guide: it keys `preferences.vendors` on the vendor `name` slug, sets `accept` with the web CMP rule (`computeAccept` in `consentPayload.js`), and sends the four Google Consent Mode v2 signals from their own switches inside `preferences`. It lists vendors from `GET /mobile/vendors/{projectId}`, with no steps, so it does not show `info` or `partners` steps.
 
 ---
 
@@ -121,7 +121,7 @@ The `submitConsent()` function builds the payload and posts it:
 
 ```javascript
 const consent = {
-  accept: acceptedKeys.length > 0,
+  accept: computeAccept(vendorPreferences, googleConsentMode),
   token: tokenToUse,
   timestamp: new Date().toISOString(),
   headers: {
@@ -134,7 +134,7 @@ const consent = {
       identifier: currentConfigId
     },
     vendors: vendorPreferences,   // { "googletagmanager": true, ... }
-    googleConsentMode: buildGoogleConsentMode(apiVendors, acceptedKeys)
+    googleConsentMode             // buildGoogleConsentMode(gcmSwitches)
   }
 };
 
@@ -188,6 +188,8 @@ Using `react-native-keychain`:
 npm install react-native-keychain
 ```
 
+`react-native-keychain` is a native module. In an Expo app it needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not Expo Go. Version 11 needs React Native 0.82 or later; on an earlier version, install `react-native-keychain@10`. In an Expo app, [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/) is an alternative that also runs in Expo Go.
+
 ```javascript
 import * as Keychain from 'react-native-keychain';
 
@@ -208,11 +210,11 @@ Store the user token (from `GET /mobile/token`) the same way. The user token doe
 
 ### Handle the `accept` field correctly
 
-Set `accept` from the user's actual choice, not from the button they pressed:
+Set `accept` from the user's actual choice, not from the button they pressed. It is `true` only when every counted choice is on; a partial choice is `false`:
 
 ```javascript
 const consent = {
-  accept: hasUserAcceptedAnyVendor,  // true if at least one vendor is accepted
+  accept: everyCountedChoiceIsOn,  // see Screens: Buttons and what they send
   token: userToken,
   preferences: {
     vendors: vendorPreferences  // { "googletagmanager": true, ... }
@@ -224,11 +226,11 @@ Both `accept: true` and `accept: false` are valid. See [Consent Model: accept](.
 
 ### Include Google Consent Mode signals
 
-If you use Google products (Analytics, Ads, Tag Manager), include all 7 GCM v2 signals inside `preferences` (not at the top level):
+If you use Google products (Analytics, Ads, Tag Manager), show the Google Consent Mode step and send its four signals inside `preferences` (not at the top level):
 
 ```javascript
 const consent = {
-  accept: true,
+  accept: false,
   token: userToken,
   preferences: {
     vendors: { googletagmanager: true, google_firebase_analytics: false },
@@ -237,10 +239,7 @@ const consent = {
       ad_storage: 'denied',
       analytics_storage: 'granted',
       ad_user_data: 'denied',
-      ad_personalization: 'denied',
-      functionality_storage: 'denied',
-      personalization_storage: 'denied',
-      security_storage: 'denied'
+      ad_personalization: 'denied'
     }
   }
 };
@@ -320,8 +319,9 @@ async function processQueue(apiBase, apiToken) {
   const failed = [];
 
   for (const item of queue) {
+    let response;
     try {
-      await fetch(
+      response = await fetch(
         `${apiBase}/consents/${item.projectId}/cookies/${item.configId}`,
         {
           method: 'POST',
@@ -333,11 +333,16 @@ async function processQueue(apiBase, apiToken) {
         }
       );
     } catch {
-      if (item.retries < 3) {
-        failed.push({ ...item, retries: item.retries + 1 });
-      }
-      // Drop items after 3 retries
+      // Offline or network error: keep the item for the next run.
+      failed.push({ ...item, retries: item.retries + 1 });
+      continue;
     }
+    // fetch() does not throw on an HTTP error, so check the status.
+    if (response.ok) continue; // Stored: drop it from the queue.
+    if (response.status === 429 || response.status >= 500) {
+      failed.push({ ...item, retries: item.retries + 1 }); // Retry later, with back-off.
+    }
+    // Any other 4xx will not succeed on retry: log it and drop it.
   }
 
   await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(failed));
