@@ -77,6 +77,12 @@ Every authenticated `/mobile/*` response carries the current budget. A `401` car
 
 ---
 
+## Response fields
+
+Ignore response fields you do not recognise. New API versions add fields, such as the 0.28.0 configuration fields. Do not fail parsing on an unknown key, and keep your own default when a field is missing. A removal is announced first in the [changelog](changelog.md) and with `Deprecation` and `Sunset` response headers.
+
+---
+
 ## Endpoints
 
 ### Validate your token
