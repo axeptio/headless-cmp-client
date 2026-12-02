@@ -18,7 +18,12 @@ import Modal from 'react-native-modal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { appendAxeptioToken } from './axeptioToken';
-import { GOOGLE_CONSENT_MODE_TYPES, buildGoogleConsentMode, computeAccept } from './consentPayload';
+import {
+  GOOGLE_CONSENT_MODE_TYPES,
+  buildGoogleConsentMode,
+  computeAccept,
+  isGoogleConsentModeShown
+} from './consentPayload';
 
 // Environment Configuration
 const ENVIRONMENTS = {
@@ -65,6 +70,10 @@ export default function App() {
   const [vendorsError, setVendorsError] = useState(null);
   const [vendors, setVendors] = useState({}); // Dynamic vendor preferences
   const [gcmSwitches, setGcmSwitches] = useState(GCM_ALL_OFF); // Google Consent Mode step
+  // Whether the resolved configuration shows the Google Consent Mode step.
+  // A ref too: submitConsent() can fetch the configuration and read it at once.
+  const [gcmShown, setGcmShown] = useState(false);
+  const gcmShownRef = useRef(false);
   const [apiVendors, setApiVendors] = useState({}); // Populated from GET /mobile/vendors/{projectId}
   const [failedImages, setFailedImages] = useState(new Set()); // Track failed image loads
   const [consentStatus, setConsentStatus] = useState('Not Set');
@@ -193,6 +202,8 @@ export default function App() {
   // so neither can be updated without the other.
   const resetConsentState = () => {
     setConfigId(null);
+    gcmShownRef.current = false;
+    setGcmShown(false);
     setCurrentUserToken(null);
     setLastConsentToken(null);
     setLastConsentId(null);
@@ -272,7 +283,8 @@ export default function App() {
       vendorPreferences[vendorKey] = vendors[vendorKey] || false;
     });
 
-    const googleConsentMode = buildGoogleConsentMode(gcmSwitches);
+    // Send the block, and count its signals, only when the step is shown.
+    const googleConsentMode = gcmShownRef.current ? buildGoogleConsentMode(gcmSwitches) : null;
 
     const consent = {
       // `accept` is true only when every vendor and every Google signal is on.
@@ -291,7 +303,7 @@ export default function App() {
         },
         vendors: vendorPreferences,
         // Must live inside `preferences` — at the top level it is silently ignored.
-        googleConsentMode
+        ...(googleConsentMode ? { googleConsentMode } : {})
       }
     };
 
@@ -325,7 +337,8 @@ export default function App() {
         const consentId = parsedData.consentId || parsedData._id || 'saved';
 
         const anyOn = Object.values(vendorPreferences).some(Boolean)
-          || GOOGLE_CONSENT_MODE_TYPES.some(type => googleConsentMode[type] === 'granted');
+          || (googleConsentMode !== null
+            && GOOGLE_CONSENT_MODE_TYPES.some(type => googleConsentMode[type] === 'granted'));
         setConsentStatus(consent.accept
           ? '✅ All Accepted'
           : anyOn ? '⚙️ Custom Preferences' : '🚫 All Rejected');
@@ -367,6 +380,9 @@ export default function App() {
         const data = await response.json();
         if (data.defaultConfigId) {
           if (!isCurrent()) return null;
+          const shown = isGoogleConsentModeShown(data, data.defaultConfigId);
+          gcmShownRef.current = shown;
+          setGcmShown(shown);
           setConfigId(data.defaultConfigId);
           return data.defaultConfigId;
         }
@@ -903,7 +919,7 @@ export default function App() {
                 </View>
               ))
             )}
-            {!vendorsLoading && !vendorsError && (
+            {gcmShown && !vendorsLoading && !vendorsError && (
               <View style={styles.vendorItem}>
                 <Text style={styles.vendorName}>Google Consent Mode</Text>
                 {GOOGLE_CONSENT_MODE_TYPES.map(type => (

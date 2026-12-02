@@ -191,8 +191,8 @@ Notes on the payload:
 - `accept` is `true` only when every vendor and every Google signal is on (`computeAccept` in `consentPayload.js`), as on the web CMP.
 - `googleConsentMode` lives **inside** `preferences`; at the top level it is silently ignored.
 - The four Google Consent Mode v2 signals are sent from their own switches, off until the user
-  acts (`buildGoogleConsentMode` in `consentPayload.js`). The example always shows them; a real
-  app shows them only when the configuration has `googleConsentMode.display` set to `true`.
+  acts (`buildGoogleConsentMode` in `consentPayload.js`). They are shown, sent and counted for
+  `accept` only when the configuration has `googleConsentMode.display` set to `true`.
 - The vendor list has no steps, so `info` and `partners` step rules are not shown here. See
   [Screens](../../docs/ui/screens.md#purpose-steps-layout-and-read-only-steps).
 

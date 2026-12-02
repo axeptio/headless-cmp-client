@@ -33,4 +33,18 @@ const computeAccept = (vendors, googleConsentMode) => {
   return values.length > 0 && values.every(Boolean);
 };
 
-module.exports = { GOOGLE_CONSENT_MODE_TYPES, buildGoogleConsentMode, computeAccept };
+// Whether the configuration shows the Google Consent Mode step: only when
+// its `googleConsentMode.display` is `true`. Without the step, send no
+// `googleConsentMode` block and count vendors only.
+const isGoogleConsentModeShown = (configurationsResponse, configId) => {
+  const entries = (configurationsResponse && configurationsResponse.configurations) || [];
+  const entry = entries.find((c) => c && c.identifier === configId);
+  return Boolean(entry && entry.googleConsentMode && entry.googleConsentMode.display === true);
+};
+
+module.exports = {
+  GOOGLE_CONSENT_MODE_TYPES,
+  buildGoogleConsentMode,
+  computeAccept,
+  isGoogleConsentModeShown
+};

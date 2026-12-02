@@ -87,3 +87,30 @@ test('matches the every-counted-choice rule on random input', () => {
 test('nothing to count is not an accept', () => {
   assert.equal(computeAccept({}, null), false);
 });
+
+const { isGoogleConsentModeShown } = require('./consentPayload');
+
+test('the Google Consent Mode step shows only when the configuration displays it', () => {
+  const ids = Array.from({ length: 1 + Math.floor(Math.random() * 5) }, (_, i) => `cfg${i}`);
+  const display = Object.fromEntries(ids.map(id => [id, Math.random() < 0.5]));
+  const data = {
+    configurations: ids.map(id => ({ identifier: id, googleConsentMode: { display: display[id] } }))
+  };
+  for (const id of ids) assert.equal(isGoogleConsentModeShown(data, id), display[id]);
+});
+
+test('no block, no display flag or an unknown configuration means no step', () => {
+  assert.equal(isGoogleConsentModeShown({ configurations: [{ identifier: 'a' }] }, 'a'), false);
+  assert.equal(isGoogleConsentModeShown({ configurations: [{ identifier: 'a', googleConsentMode: {} }] }, 'a'), false);
+  assert.equal(isGoogleConsentModeShown({ configurations: [] }, 'a'), false);
+  assert.equal(isGoogleConsentModeShown(null, 'a'), false);
+  assert.equal(
+    isGoogleConsentModeShown({ configurations: [{ identifier: 'a', googleConsentMode: { display: 'true' } }] }, 'a'),
+    false
+  );
+});
+
+test('without the step, accept counts vendors only', () => {
+  assert.equal(computeAccept(allTrue(3), null), true);
+  assert.equal(computeAccept(allTrue(3), buildGoogleConsentMode({})), false);
+});
