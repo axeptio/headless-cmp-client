@@ -134,7 +134,8 @@ const consent = {
       identifier: currentConfigId
     },
     vendors: vendorPreferences,   // { "googletagmanager": true, ... }
-    googleConsentMode             // buildGoogleConsentMode(gcmSwitches)
+    // Only when the Google Consent Mode step is shown; never send null.
+    ...(googleConsentMode ? { googleConsentMode } : {})
   }
 };
 
@@ -302,24 +303,31 @@ import NetInfo from '@react-native-community/netinfo';
 
 const QUEUE_KEY = 'axeptio_consent_queue';
 
+// Every read-modify-write of the queue runs through this chain, one at a
+// time, so a consent queued during a retry pass is never overwritten.
+let queueChain = Promise.resolve();
+const withQueue = (task) => {
+  const run = queueChain.then(task, task);
+  queueChain = run.catch(() => {});
+  return run;
+};
+
 // Add a consent to the queue
-async function enqueueConsent(consent, projectId, configId) {
-  const raw = await AsyncStorage.getItem(QUEUE_KEY);
-  const queue = raw ? JSON.parse(raw) : [];
-  queue.push({ consent, projectId, configId, timestamp: Date.now(), retries: 0 });
-  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+function enqueueConsent(consent, projectId, configId) {
+  return withQueue(async () => {
+    const raw = await AsyncStorage.getItem(QUEUE_KEY);
+    const queue = raw ? JSON.parse(raw) : [];
+    queue.push({ consent, projectId, configId, timestamp: Date.now(), retries: 0 });
+    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  });
 }
 
 // Back-off: 5 s, 10 s, 20 s ... capped at 10 minutes.
 const nextAttemptAt = (retries) => Date.now() + Math.min(5000 * 2 ** retries, 600000);
 
-let processing = false; // One run at a time: reconnect events can fire in bursts.
-
 // Process the queue when online
-async function processQueue(apiBase, apiToken) {
-  if (processing) return;
-  processing = true;
-  try {
+function processQueue(apiBase, apiToken) {
+  return withQueue(async () => {
     const raw = await AsyncStorage.getItem(QUEUE_KEY);
     if (!raw) return;
 
@@ -362,9 +370,7 @@ async function processQueue(apiBase, apiToken) {
     }
 
     await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(kept));
-  } finally {
-    processing = false;
-  }
+  });
 }
 
 // Listen for reconnection
