@@ -77,6 +77,12 @@ Every authenticated `/mobile/*` response carries the current budget. A `401` car
 
 ---
 
+## Response fields
+
+Ignore response fields you do not recognise. New API versions add fields, such as the 0.28.0 configuration fields. Do not fail parsing on an unknown key, and keep your own default when a field is missing. A removal is announced first in the [changelog](changelog.md) and with `Deprecation` and `Sunset` response headers.
+
+---
+
 ## Endpoints
 
 ### Validate your token
@@ -170,17 +176,18 @@ Returns the configurations in your project (language, region, flow type, Google 
 
 **Field notes:**
 
-| Field                                              | Description                                                                                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `primaryColor`                                     | Project brand colour, for native UIs                                                                                                 |
-| `isDomainRestrictionEnabled`, `verifiedDomains`    | Web domain allow-listing; not applicable to native apps                                                                              |
-| `configurations[].identifier`                      | The `configId`. A 24-char hex ObjectId, **not** a human-readable slug                                                                |
-| `configurations[].flowType`                        | `brands` (standard Axeptio flow) or `tcf` (IAB TCF flow)                                                                             |
-| `configurations[].country`                         | The country code (`FR`), or an array of codes for a multi-country configuration. `"Unknown"` when the back office has no valid value |
-| `configurations[].googleConsentMode`               | Back-office Google Consent Mode display settings for this configuration                                                              |
-| `configurations[].policyUrl`, `cookieStatementUrl` | Links to show in your UI; may be `null`                                                                                              |
-| `defaultConfigId`                                  | The configuration to use when you have no better signal                                                                              |
-| `screens.att`, `screens.permissions`               | Ready-made copy and gradient for native ATT / permissions pre-prompts                                                                |
+| Field                                                                              | Description                                                                                                                          |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `primaryColor`                                                                     | Project brand colour, for native UIs. From 0.28.0, may be 8-digit hex `#RRGGBBAA`                                                    |
+| `isDomainRestrictionEnabled`, `verifiedDomains`                                    | Web domain allow-listing; not applicable to native apps                                                                              |
+| `configurations[].identifier`                                                      | The `configId`. A 24-char hex ObjectId, **not** a human-readable slug                                                                |
+| `configurations[].flowType`                                                        | `brands` (standard Axeptio flow) or `tcf` (IAB TCF flow)                                                                             |
+| `configurations[].country`                                                         | The country code (`FR`), or an array of codes for a multi-country configuration. `"Unknown"` when the back office has no valid value |
+| `configurations[].googleConsentMode`                                               | Back-office Google Consent Mode display settings for this configuration. From 0.28.0, TCF configurations carry `display` too         |
+| `configurations[].buttons`, `headerMedia`, `imageSize`, `showPurposeIllustrations` | Labels and welcome layout, mobile API 0.28.0. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout)             |
+| `configurations[].policyUrl`, `cookieStatementUrl`                                 | Links to show in your UI; may be `null`                                                                                              |
+| `defaultConfigId`                                                                  | The configuration to use when you have no better signal                                                                              |
+| `screens.att`, `screens.permissions`                                               | Ready-made copy and gradient for native ATT / permissions pre-prompts                                                                |
 
 Use the `defaultConfigId` value as the `configId` in consent submission and retrieval endpoints. See [Identifiers: configId](../getting-started/identifiers.md#configid). To pick a configuration from the user's location instead, see [Geolocation](geolocation.md).
 

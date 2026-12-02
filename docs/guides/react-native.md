@@ -359,13 +359,7 @@ NetInfo.addEventListener(state => {
 
 This repo provides an API and a reference implementation. It is not a packaged SDK. There is no `npm install @axeptio/headless-cmp` or equivalent. You integrate by making HTTP calls to the API endpoints and building your own UI.
 
-If you want a pre-built consent UI instead of building your own, Axeptio offers native SDKs that use WebView rendering:
-
-- iOS: `axeptio-ios-sdk`
-- Android: `axeptio-android-sdk`
-- Flutter: `flutter-sdk`
-
-These are separate products from this headless repo. See [Other platforms](./headless-other.md) for guidance on choosing between them.
+If you want a pre-built consent UI instead of building your own, use the Axeptio native SDKs: the [iOS SDK](./native-ios.md) and the [Android SDK](./native-android.md). They are separate products from this headless API. See [Other platforms](./headless-other.md) for guidance on choosing.
 
 ---
 

@@ -43,11 +43,13 @@ With `X-Mobile-Platform: headless`, every event must contain the fields below. O
 | `preferences` | object           | `enabled` and `disabled`: arrays of vendor or category slugs.                                                                                                                                                                                           |
 | `userAgent`   | string           | Client user agent. Not empty.                                                                                                                                                                                                                           |
 | `pathname`    | string           | Screen or route where the event happened. Use `/` when there is no path. Not empty.                                                                                                                                                                     |
-| `referrer`    | string or `null` | A full URL, which the gateway reduces to `{"host": "..."}`. Use `null` for native apps. An object is rejected.                                                                                                                                          |
+| `referrer`    | string or `null` | A full URL, which the gateway reduces to `{"host": "..."}` from mobile API 0.28.0. Use `null` for native apps. An object is rejected.                                                                                                                   |
 
-Optional fields: `deployment` (configuration deployment date, ISO 8601), `geolocation` (`countryCode`, `subdivisionCode`, `isFallback`, `userLanguage`), and `metadata` (sent on `cookies:loaded`).
+Optional fields: `deployment` (configuration deployment date, ISO 8601), `geolocation` (`countryCode`, `subdivisionCode`, `isFallback`, `userLanguage`), and `metadata` (sent on `cookies:loaded`). From mobile API 0.28.0, the gateway sets `geolocation.isFallback` itself on every forwarded event, as `GET /mobile/geolocation` would resolve it.
 
-**Gateway repairs (headless only):**
+**Gateway repairs (headless only, mobile API 0.28.0 and later):**
+
+On 0.27.0, none of these apply: the events backend rejects a string `referrer`, an event with missing fields returns `validation_error`, and `app:open` is forwarded as sent. Check the version with `GET /mobile/changelog`.
 
 - A string `referrer` becomes `{"host": "..."}`. A value without a host becomes `null`.
 - An event missing any of `token`, `domain`, `config`, `preferences`, `userAgent`, `pathname`, `referrer` or `source` takes the missing values from the first `cookies:loaded` event in the same batch. Fields you send are never overwritten. A batch with no `cookies:loaded` is not repaired and returns `validation_error`.
@@ -124,7 +126,7 @@ X-Api-Changelog: /mobile/changelog
 
 ### Example: a batch where every event is dropped
 
-If the project has `serverEvents` enabled, client copies of server-emitted events are dropped. A batch made only of them returns `200` without forwarding anything. Send a `cookies:open` batch to a project with `serverEvents` enabled to see it. On a project without `serverEvents`, the same batch is forwarded and returns the usual shape.
+If the project has `serverEvents` enabled, client copies of server-emitted events are dropped. A batch made only of them returns `200` without forwarding anything. Send a `cookies:open` batch to a project with `serverEvents` enabled to see it. On a project without `serverEvents`, the same batch is forwarded and returns the usual shape. Dropping a client `cookies:open` needs mobile API 0.28.0. On 0.27.0, it is forwarded.
 
 ```bash
 curl -i -X POST "https://staging-api.axeptio.tech/mobile/analytics/evts" \
@@ -151,20 +153,20 @@ curl -i -X POST "https://staging-api.axeptio.tech/mobile/analytics/evts" \
 
 The app sends these events. "Server" means the gateway can emit the same event itself when `serverEvents` is enabled (see [Server-emitted events](#server-emitted-events)).
 
-| Type                            | Sent by        | When                                         | Purpose                                                                                                       |
-| ------------------------------- | -------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `app:open`                      | App            | The app starts or returns to the foreground. | Counted as a page view.                                                                                       |
-| `cookies:loaded`                | App, or server | The configuration has loaded.                | Marks a banner session. Server-emitted when `serverEvents` is on.                                             |
-| `cookies:open`                  | App, or server | The consent UI is shown.                     | Marks that the banner was displayed. Server-emitted on a consent read that returns `404`, headless apps only. |
-| `cookies:vendors:toggle:on`     | App            | A single vendor switch is turned on.         | Vendor-level choice.                                                                                          |
-| `cookies:vendors:toggle:off`    | App            | A single vendor switch is turned off.        | Vendor-level choice.                                                                                          |
-| `cookies:vendors:toggleall:on`  | App            | A step-level "all" switch is turned on.      | Category-level choice.                                                                                        |
-| `cookies:vendors:toggleall:off` | App            | A step-level "all" switch is turned off.     | Category-level choice.                                                                                        |
-| `cookies:consent:accept`        | App, or server | A consent is saved as accepted.              | Outcome. Server-emitted after a successful consent `POST`.                                                    |
-| `cookies:consent:reject`        | App, or server | A consent is saved as rejected.              | Outcome. Server-emitted after a successful consent `POST`.                                                    |
-| `cookies:consent:partial`       | App, or server | A consent is saved with a mix of choices.    | Outcome. Server-emitted after a successful consent `POST`.                                                    |
-| `cookies:close`                 | App            | The consent UI closes.                       | Ends a banner session.                                                                                        |
-| `app:close`                     | App            | The app goes to the background.              | Ends the app session.                                                                                         |
+| Type                            | Sent by        | When                                         | Purpose                                                                                                                    |
+| ------------------------------- | -------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `app:open`                      | App            | The app starts or returns to the foreground. | Counted as a page view.                                                                                                    |
+| `cookies:loaded`                | App, or server | The configuration has loaded.                | Marks a banner session. Server-emitted when `serverEvents` is on.                                                          |
+| `cookies:open`                  | App, or server | The consent UI is shown.                     | Marks that the banner was displayed. From 0.28.0, server-emitted on a consent read that returns `404`, headless apps only. |
+| `cookies:vendors:toggle:on`     | App            | A single vendor switch is turned on.         | Vendor-level choice.                                                                                                       |
+| `cookies:vendors:toggle:off`    | App            | A single vendor switch is turned off.        | Vendor-level choice.                                                                                                       |
+| `cookies:vendors:toggleall:on`  | App            | A step-level "all" switch is turned on.      | Category-level choice.                                                                                                     |
+| `cookies:vendors:toggleall:off` | App            | A step-level "all" switch is turned off.     | Category-level choice.                                                                                                     |
+| `cookies:consent:accept`        | App, or server | A consent is saved as accepted.              | Outcome. Server-emitted after a successful consent `POST`.                                                                 |
+| `cookies:consent:reject`        | App, or server | A consent is saved as rejected.              | Outcome. Server-emitted after a successful consent `POST`.                                                                 |
+| `cookies:consent:partial`       | App, or server | A consent is saved with a mix of choices.    | Outcome. Server-emitted after a successful consent `POST`.                                                                 |
+| `cookies:close`                 | App            | The consent UI closes.                       | Ends a banner session.                                                                                                     |
+| `app:close`                     | App            | The app goes to the background.              | Ends the app session.                                                                                                      |
 
 ### Legacy names
 
@@ -211,6 +213,8 @@ Headless apps (`X-Mobile-Platform: headless`):
 2. Otherwise use `sdk-app-tcf` for TCF configurations and `sdk-app-brands` for Brands configurations.
 
 OS detection is controlled by the project flag `headlessOsDetection`, on by default. When Axeptio turns it off, step 2 always applies. `sdk-headless` is never forwarded.
+
+The `userAgent` inference and step 2 need mobile API 0.28.0. On 0.27.0, send `X-Device-OS` on every headless batch.
 
 Native SDKs (`X-Mobile-Platform: ios` or `android`): `sdk-app-native-{ios|android}-{brands|tcf}`, using the flow type of the configuration in `config.identifier`. If that configuration is not in the gateway cache, `source` is forwarded as sent.
 
@@ -331,11 +335,11 @@ Some events can be emitted by the gateway. This is controlled by the project fla
 
 When `serverEvents` is on:
 
-| Event                                                                         | Emitted by the gateway when                                                                                                                                                                                                                          | Limits                                                                                                                |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `cookies:loaded`                                                              | A `GET /mobile/configurations/{projectId}` or `GET /mobile/geolocation/{projectId}` call carries a valid `X-Axeptio-Token` and the configuration resolves.                                                                                           | Once per token, configuration and deployment every 30 minutes. Without a valid `X-Axeptio-Token`, nothing is emitted. |
-| `cookies:consent:accept`, `cookies:consent:reject`, `cookies:consent:partial` | `POST /mobile/consents/{clientId}/{collection}/{configId}` succeeds (`2xx`). The outcome is computed from the saved choices.                                                                                                                         | Retries with the same `token` and body within 60 seconds emit once. The response is never delayed or changed.         |
-| `cookies:open`                                                                | `GET /mobile/client/{projectId}/consents/{token}?service=cookies&identifier={configId}` returns `404`. Headless apps only. Native SDKs send their own. A no-consent read normally answers `200` with `{"accept": false}`, which does not trigger it. | Once per token, configuration and deployment every 30 minutes. Only for configurations in the gateway cache.          |
+| Event                                                                         | Emitted by the gateway when                                                                                                                                                                                                                                                       | Limits                                                                                                                |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `cookies:loaded`                                                              | A `GET /mobile/configurations/{projectId}` or `GET /mobile/geolocation/{projectId}` call carries a valid `X-Axeptio-Token` and the configuration resolves.                                                                                                                        | Once per token, configuration and deployment every 30 minutes. Without a valid `X-Axeptio-Token`, nothing is emitted. |
+| `cookies:consent:accept`, `cookies:consent:reject`, `cookies:consent:partial` | `POST /mobile/consents/{clientId}/{collection}/{configId}` succeeds (`2xx`). The outcome is computed from the saved choices.                                                                                                                                                      | Retries with the same `token` and body within 60 seconds emit once. The response is never delayed or changed.         |
+| `cookies:open`                                                                | `GET /mobile/client/{projectId}/consents/{token}?service=cookies&identifier={configId}` returns `404`. Headless apps only. Mobile API 0.28.0 and later. Native SDKs send their own. A no-consent read normally answers `200` with `{"accept": false}`, which does not trigger it. | Once per token, configuration and deployment every 30 minutes. Only for configurations in the gateway cache.          |
 
 **Headers for `cookies:loaded`:** on the configuration and geolocation calls, send `X-Axeptio-Token` (the visitor's token, 10 to 100 characters from `A-Z a-z 0-9 _ . -`), plus `X-SDK-Version` and `X-App-Version` (1 to 64 characters from `A-Z a-z 0-9 . _ + -`). An invalid value is treated as absent. Native SDKs send these headers on the same calls.
 
@@ -343,7 +347,7 @@ When `serverEvents` is on:
 
 - A client `cookies:loaded` is dropped when the gateway emitted one for the same token and configuration in the last 30 minutes. Otherwise it is forwarded.
 - Client `cookies:consent:accept`, `reject` and `partial` are dropped, along with the legacy `consent_accepted`, `consent_rejected` and `consent_partial`. TCF outcomes are dropped only when `serverEventsTcf` is also on.
-- A headless client `cookies:open` is always dropped when `serverEvents` is on. Native SDK `cookies:open` is always forwarded.
+- From mobile API 0.28.0, a headless client `cookies:open` is always dropped when `serverEvents` is on. On 0.27.0, it is forwarded. Native SDK `cookies:open` is always forwarded.
 
 The gateway emits the events in the table above on the requests shown. Client copies that duplicate a server-emitted event are dropped, as listed.
 
