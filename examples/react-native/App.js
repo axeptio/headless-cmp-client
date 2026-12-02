@@ -172,6 +172,7 @@ export default function App() {
       vendorsRequestRef.current += 1;
       setApiVendors({});
       setVendors({});
+      setGcmSwitches(GCM_ALL_OFF);
       setVendorsError(null);
       setVendorsLoading(true);
       // The token too: on a cold start the default project's init can finish

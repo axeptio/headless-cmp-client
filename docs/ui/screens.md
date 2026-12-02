@@ -103,10 +103,12 @@ From `GET /mobile/configurations/{projectId}`, per configuration:
 - **Illustration size.** `imageSize` is `small`, `medium` or `large`.
 - **Purpose illustrations.** `showPurposeIllustrations` (boolean) says whether the welcome screen shows an illustration next to each purpose. It is omitted when the back office has not set it.
 - **Dismiss expiry.** `discardConsentExpiration` is `page`, `session`, `days` or `sameAsAccept`. Any other value is omitted. `discardConsentExpirationDays` is a positive integer, also when the back office stores it as a digit string.
-- **Reject all button.** `allowOptOut` `false` or absent hides Reject all on the welcome screen.
-- **Continue without consent.** Shown only when `allowOptOut` is not `true` and `showContinueWithoutConsent` is `true`. It sends the same consent as Reject all. `discardConsentPosition` places it: `top` (default) above the screen, `inner` inside it, `below_title` under the title. For when to ask again, see [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
-- **Equal buttons.** `sameWeightForAcceptAndRejectButtons` `true` gives Accept all the same visual weight as Reject all.
-- **Purposes on the welcome screen.** `showPurposes` `true` lists one row per purpose step that has vendors, plus the Google Consent Mode step. `info` and `partners` steps are never listed. Each row has a switch and opens its step. Once the user changes a switch, Accept all becomes a Confirm button that saves those choices.
+When a welcome setting is absent, apply the back-office default: `true` for `allowOptOut`, `sameWeightForAcceptAndRejectButtons` and `showPurposes`, `false` for `showContinueWithoutConsent`, `top` for `discardConsentPosition` and `session` for `discardConsentExpiration`.
+
+- **Reject all button.** `allowOptOut` `false` hides Reject all on the welcome screen.
+- **Continue without consent.** Shown only when `allowOptOut` is `false` and `showContinueWithoutConsent` is `true`. It sends the same consent as Reject all. `discardConsentPosition` places it: `top` (default) above the screen, `inner` inside it, `below_title` under the title. For when to ask again, see [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
+- **Equal buttons.** `sameWeightForAcceptAndRejectButtons` `true` (the default) gives Accept all the same visual weight as Reject all.
+- **Purposes on the welcome screen.** `showPurposes` `true` (the default) lists one row per purpose step that has vendors, plus the Google Consent Mode step. `info` and `partners` steps are never listed. Each row has a switch and opens its step. Once the user changes a switch, Accept all becomes a Confirm button that saves those choices.
 - **GPP welcome.** A GPP configuration (`isGpp` is `true`) carries `allowOptOut`, `sameWeightForAcceptAndRejectButtons`, `showPurposes`, `showContinueWithoutConsent` and the `discardConsent*` settings from its `gpp_welcome` step.
 - **Brand colour.** `primaryColor` can be 8-digit hex `#RRGGBBAA`, alpha last, when the back office holds an `rgb()`, `rgba()`, `hsl()` or `hsla()` colour. Parse both 6- and 8-digit hex.
 - **TCF Google Consent Mode switch.** A TCF configuration's `googleConsentMode` can carry `display` (boolean), as Brands configurations already do.
