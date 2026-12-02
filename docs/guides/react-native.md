@@ -121,7 +121,7 @@ The `submitConsent()` function builds the payload and posts it:
 
 ```javascript
 const consent = {
-  accept: computeAccept(vendorPreferences, googleConsentMode),
+  accept: computeAccept(vendorPreferences, googleConsentMode), // null when the step is not shown
   token: tokenToUse,
   timestamp: new Date().toISOString(),
   headers: {
@@ -310,42 +310,61 @@ async function enqueueConsent(consent, projectId, configId) {
   await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
 }
 
+// Back-off: 5 s, 10 s, 20 s ... capped at 10 minutes.
+const nextAttemptAt = (retries) => Date.now() + Math.min(5000 * 2 ** retries, 600000);
+
+let processing = false; // One run at a time: reconnect events can fire in bursts.
+
 // Process the queue when online
 async function processQueue(apiBase, apiToken) {
-  const raw = await AsyncStorage.getItem(QUEUE_KEY);
-  if (!raw) return;
+  if (processing) return;
+  processing = true;
+  try {
+    const raw = await AsyncStorage.getItem(QUEUE_KEY);
+    if (!raw) return;
 
-  const queue = JSON.parse(raw);
-  const failed = [];
+    const queue = JSON.parse(raw);
+    const kept = [];
 
-  for (const item of queue) {
-    let response;
-    try {
-      response = await fetch(
-        `${apiBase}/consents/${item.projectId}/cookies/${item.configId}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiToken}`
-          },
-          body: JSON.stringify(item.consent)
-        }
-      );
-    } catch {
-      // Offline or network error: keep the item for the next run.
-      failed.push({ ...item, retries: item.retries + 1 });
-      continue;
+    for (const item of queue) {
+      if (item.nextAttemptAt && item.nextAttemptAt > Date.now()) {
+        kept.push(item); // Not due yet.
+        continue;
+      }
+      const retry = () => kept.push({
+        ...item,
+        retries: item.retries + 1,
+        nextAttemptAt: nextAttemptAt(item.retries)
+      });
+      let response;
+      try {
+        response = await fetch(
+          `${apiBase}/consents/${item.projectId}/cookies/${item.configId}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiToken}`
+            },
+            body: JSON.stringify(item.consent)
+          }
+        );
+      } catch {
+        retry(); // Offline or network error: keep the item.
+        continue;
+      }
+      // fetch() does not throw on an HTTP error, so check the status.
+      if (response.ok) continue; // Stored: drop it from the queue.
+      if (response.status === 429 || response.status >= 500) {
+        retry(); // Keep it, and wait before the next attempt.
+      }
+      // Any other 4xx will not succeed on retry: log it and drop it.
     }
-    // fetch() does not throw on an HTTP error, so check the status.
-    if (response.ok) continue; // Stored: drop it from the queue.
-    if (response.status === 429 || response.status >= 500) {
-      failed.push({ ...item, retries: item.retries + 1 }); // Retry later, with back-off.
-    }
-    // Any other 4xx will not succeed on retry: log it and drop it.
+
+    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(kept));
+  } finally {
+    processing = false;
   }
-
-  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(failed));
 }
 
 // Listen for reconnection
@@ -355,6 +374,8 @@ NetInfo.addEventListener(state => {
   }
 });
 ```
+
+Also call `processQueue` at app start and on a timer, so an item that was not due at the last reconnect is retried while the device stays online.
 
 > **Note**: The `POST /mobile/consents/batch` endpoint listed in Swagger is not implemented. To submit multiple queued consents, call the single-consent endpoint for each one.
 
