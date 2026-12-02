@@ -10,9 +10,9 @@ If you want Axeptio's screens, use the [iOS SDK](./native-ios.md) or the [Androi
 
 This guide covers:
 
-| Component  | Version                                                                                                                                                    |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile API | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. Server-side `cookies:open` and the stricter event validation need 0.28.0 |
+| Component  | Version                                                                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile API | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. 0.28.0 adds server-side `cookies:open`, `app:open` counted as a page view, `source` inferred from `userAgent`, missing event fields filled from `cookies:loaded`, and `403` on another project's ID |
 
 ## Requirements
 

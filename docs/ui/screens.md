@@ -8,7 +8,7 @@ The API does not check how your screens look or behave. Compliance with your reg
 
 | Screen                | Source                                                         | Fields to render                                                                        |
 | --------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| First layer (welcome) | `GET /mobile/vendors/{projectId}/{configId}/categories`        | `welcomingScreen.title`, `subtitle`, `description`, `picture`                           |
+| First layer (welcome) | `GET /mobile/vendors/{projectId}/{configId}/categories`        | `welcomingScreen.topTitle`, `title`, `subtitle`, `description`, `picture`               |
 | Purpose steps         | Same response, `categories[]`                                  | `title`, `subtitle`, `description`, `image`, `count`, `vendors[]`, `layout`, `readOnly` |
 | Vendor rows           | `GET /mobile/vendors/{projectId}/{configId}`                   | Logo, `title`, `description`, and a switch keyed on `name`                              |
 | Terms                 | `GET /mobile/terms/{projectId}/{configId}`, PDF at `/pdf`      | Published terms text, or a PDF link                                                     |
@@ -86,14 +86,25 @@ When the configuration enables Google Consent Mode, `screens.googleConsentMode` 
 
 Each `parameters[]` entry has `type`, `title`, `description`, `policyUrl` and `media`. `policyUrl` is always an absolute `https` link. Open it as is, and do not rewrite it.
 
-## Labels and images
+## Labels, images and layout
 
-Recent API versions add two things to the screens:
+Mobile API 0.28.0 adds or extends these fields. Production runs 0.27.0 until 0.28.0 ships, so treat each one as optional and keep your own default. Check `GET /mobile/changelog` for the version that added each field.
 
-- **Button labels.** `buttons` holds the labels set in the back office, one key per label, such as `acceptAll`, `dismiss`, `configure`, `nextStep`, `prevStep` and `toggleAll`. Show the served label when it is present, and your own label otherwise.
+From the categories endpoints (`GET /mobile/vendors/{projectId}/{configId}/categories` and `GET /mobile/vendors/{projectId}/categories`), Brands only:
+
+- **Top title.** `welcomingScreen.topTitle` (`string | null`) is shown above the title, as on the web widget. A missing value is the template default in the configuration language. `null` means show nothing. `GET /mobile/tcf/configurations/{projectId}/{configId}` serves it too for a Brands `configId`.
 - **Asset URLs.** A Brands illustration set to a back-office asset name is served as an `https` URL in `categories[].image` and `welcomingScreen.picture`. An unknown name still returns `null`.
 
-Check the mobile changelog for the version that added each field before you depend on it: `GET /mobile/changelog`.
+From `GET /mobile/configurations/{projectId}`, per configuration:
+
+- **Button labels.** `buttons` holds the labels set in the back office, one key per label, such as `acceptAll`, `dismiss`, `configure`, `nextStep`, `prevStep` and `toggleAll`. Show the served label when it is present, and your own label otherwise.
+- **Welcome header.** `headerMedia` is an `https` image URL for the top of the welcome screen, with `headerMediaAltText` as its alternative text. `headerMediaType` is always `image`, and is present only with `headerMedia`. Videos are not served yet.
+- **Illustration size.** `imageSize` is `small`, `medium` or `large`.
+- **Purpose illustrations.** `showPurposeIllustrations` (boolean) says whether the welcome screen shows an illustration next to each purpose. It is omitted when the back office has not set it.
+- **Dismiss expiry.** `discardConsentExpiration` is `page`, `session`, `days` or `sameAsAccept`. Any other value is omitted. `discardConsentExpirationDays` is a positive integer, also when the back office stores it as a digit string.
+- **GPP welcome.** A GPP configuration (`isGpp` is `true`) carries `allowOptOut`, `sameWeightForAcceptAndRejectButtons`, `showPurposes`, `showContinueWithoutConsent` and the `discardConsent*` settings from its `gpp_welcome` step.
+- **Brand colour.** `primaryColor` can be 8-digit hex `#RRGGBBAA`, alpha last, when the back office holds an `rgb()`, `rgba()`, `hsl()` or `hsla()` colour. Parse both 6- and 8-digit hex.
+- **TCF Google Consent Mode switch.** A TCF configuration's `googleConsentMode` can carry `display` (boolean), as Brands configurations already do.
 
 ## Manage consent
 
