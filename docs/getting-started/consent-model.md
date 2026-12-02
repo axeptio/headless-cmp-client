@@ -10,7 +10,7 @@ When you submit consent via `POST /mobile/consents/{projectId}/cookies/{configId
 
 ```json
 {
-  "accept": true,
+  "accept": false,
   "token": "flfvv6d974b9jxwd",
   "preferences": {
     "vendors": {
@@ -23,11 +23,11 @@ When you submit consent via `POST /mobile/consents/{projectId}/cookies/{configId
 
 ### Required fields
 
-| Field                 | Type    | Description                                                                                                                                           |
-| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accept`              | boolean | `true` if the user accepts all or some vendors; `false` if they reject all vendors; can also represent a partial acceptance depending on your UI flow |
-| `token`               | string  | The user token from `GET /mobile/token` (16-char lowercase alphanumeric)                                                                              |
-| `preferences.vendors` | object  | Keys are vendor **`name` slugs** from your vendor list; values are `true` (accepted) or `false` (rejected). Send every vendor shown on the screen, with `true` or `false`; an empty object is accepted but records no vendor choice.        |
+| Field                 | Type    | Description                                                                                                                                                                                                                          |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accept`              | boolean | `true` only when the user accepts every counted choice; `false` for a refusal or a partial choice. See [Buttons and what they send](../ui/screens.md#buttons-and-what-they-send)                                                     |
+| `token`               | string  | The user token from `GET /mobile/token` (16-char lowercase alphanumeric)                                                                                                                                                             |
+| `preferences.vendors` | object  | Keys are vendor **`name` slugs** from your vendor list; values are `true` (accepted) or `false` (rejected). Send every vendor shown on the screen, with `true` or `false`; an empty object is accepted but records no vendor choice. |
 
 ### Optional fields
 
@@ -48,9 +48,9 @@ field must be 255 characters or fewer.
 
 #### `accept`
 
-- `true`: User accepted consent (all or some vendors)
-- `false`: User rejected consent (rejected all vendors)
-- Both are valid. Use `false` when the user declines all vendors or does not interact with the consent interface
+- `true`: the user accepted every counted choice: every vendor except `info` step vendors, and every Google Consent Mode signal sent
+- `false`: the user refused, or made a partial choice
+- Both are valid. The rule matches the web CMP. See [Buttons and what they send](../ui/screens.md#buttons-and-what-they-send)
 
 #### `preferences.vendors`
 
@@ -202,7 +202,7 @@ When you **submit** consent, the API returns:
     "country": "GB",
     "userAgent": "Mozilla/5.0..."
   },
-  "accept": true,
+  "accept": false,
   "collection": "cookies",
   "identifier": "6859079473219bcbb8435079",
   "token": "flfvv6d974b9jxwd",
@@ -217,10 +217,7 @@ When you **submit** consent, the API returns:
       "ad_storage": "granted",
       "analytics_storage": "granted",
       "ad_user_data": "denied",
-      "ad_personalization": "denied",
-      "functionality_storage": "denied",
-      "personalization_storage": "denied",
-      "security_storage": "denied"
+      "ad_personalization": "denied"
     }
   }
 }
@@ -311,7 +308,7 @@ see the [Swagger UI](https://headless-api.axeptio.tech/mobile/docs) for the full
 
 ## Google Consent Mode v2
 
-Google Consent Mode v2 signals tell Google how to behave based on user consent choices. They are optional but recommended if you use Google products (Analytics, Ads, Tag Manager).
+Google Consent Mode v2 signals tell Google how to behave based on user consent choices. Send them when the configuration shows the Google Consent Mode step. Send the four signals below, as the web CMP and the native SDKs do. Do not send `functionality_storage`, `personalization_storage` or `security_storage`.
 
 ### Structure
 
@@ -322,25 +319,19 @@ Google Consent Mode v2 signals tell Google how to behave based on user consent c
     "ad_storage": "granted" | "denied",
     "analytics_storage": "granted" | "denied",
     "ad_user_data": "granted" | "denied",
-    "ad_personalization": "granted" | "denied",
-    "functionality_storage": "granted" | "denied",
-    "personalization_storage": "granted" | "denied",
-    "security_storage": "granted" | "denied"
+    "ad_personalization": "granted" | "denied"
   }
 }
 ```
 
 ### Signals explained
 
-| Signal                    | Meaning                                                                 |
-| ------------------------- | ----------------------------------------------------------------------- |
-| `ad_storage`              | Whether Google can store cookies for advertising purposes               |
-| `analytics_storage`       | Whether Google can store cookies for analytics (Google Analytics)       |
-| `ad_user_data`            | Whether Google can use user data for ads (Google Ads, DV360)            |
-| `ad_personalization`      | Whether Google can use user data to personalize ads                     |
-| `functionality_storage`   | Whether cookies for website functionality (non-marketing) can be stored |
-| `personalization_storage` | Whether cookies for site personalization can be stored                  |
-| `security_storage`        | Whether cookies for security (fraud prevention, abuse) can be stored    |
+| Signal               | Meaning                                                           |
+| -------------------- | ----------------------------------------------------------------- |
+| `ad_storage`         | Whether Google can store cookies for advertising purposes         |
+| `analytics_storage`  | Whether Google can store cookies for analytics (Google Analytics) |
+| `ad_user_data`       | Whether Google can use user data for ads (Google Ads, DV360)      |
+| `ad_personalization` | Whether Google can use user data to personalize ads               |
 
 ### Typical mappings
 
@@ -354,10 +345,7 @@ If your consent UI has buttons like "Accept All" and "Reject All":
   "ad_storage": "granted",
   "analytics_storage": "granted",
   "ad_user_data": "granted",
-  "ad_personalization": "granted",
-  "functionality_storage": "granted",
-  "personalization_storage": "granted",
-  "security_storage": "granted"
+  "ad_personalization": "granted"
 }
 ```
 
@@ -369,10 +357,7 @@ If your consent UI has buttons like "Accept All" and "Reject All":
   "ad_storage": "denied",
   "analytics_storage": "denied",
   "ad_user_data": "denied",
-  "ad_personalization": "denied",
-  "functionality_storage": "denied",
-  "personalization_storage": "denied",
-  "security_storage": "denied"
+  "ad_personalization": "denied"
 }
 ```
 
@@ -404,7 +389,7 @@ A comprehensive consent submission with all optional fields:
 
 ```json
 {
-  "accept": true,
+  "accept": false,
   "token": "flfvv6d974b9jxwd",
   "value": "campaign_id_12345",
   "preferences": {
@@ -422,10 +407,7 @@ A comprehensive consent submission with all optional fields:
       "ad_storage": "granted",
       "analytics_storage": "granted",
       "ad_user_data": "denied",
-      "ad_personalization": "denied",
-      "functionality_storage": "granted",
-      "personalization_storage": "denied",
-      "security_storage": "granted"
+      "ad_personalization": "denied"
     }
   }
 }

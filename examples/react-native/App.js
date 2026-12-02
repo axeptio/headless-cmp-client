@@ -18,6 +18,12 @@ import Modal from 'react-native-modal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { appendAxeptioToken } from './axeptioToken';
+import {
+  GOOGLE_CONSENT_MODE_TYPES,
+  buildGoogleConsentMode,
+  computeAccept,
+  isGoogleConsentModeShown
+} from './consentPayload';
 
 // Environment Configuration
 const ENVIRONMENTS = {
@@ -52,28 +58,9 @@ const STORAGE_KEYS = {
   CHECKOUT_URL: '@axeptio_checkout_url'
 };
 
-// Google Consent Mode v2 signals, and which vendor types grant each one.
-// `security_storage` is strictly necessary and always granted.
-const GCM_SIGNAL_TYPES = {
-  analytics_storage: ['analytics'],
-  ad_storage: ['advertising', 'ads', 'targeted_ads', 'retargeting', 'conversion'],
-  ad_user_data: ['advertising', 'ads', 'targeted_ads', 'retargeting', 'conversion'],
-  ad_personalization: ['advertising', 'ads', 'targeted_ads', 'retargeting', 'personalization'],
-  functionality_storage: ['functional', 'tag_management', 'cdn', 'integration'],
-  personalization_storage: ['personalization', 'content_personalization'],
-};
-
-// Builds the Google Consent Mode v2 block from the accepted vendors' types.
-const buildGoogleConsentMode = (apiVendors, acceptedKeys) => {
-  const acceptedTypes = acceptedKeys
-    .flatMap(key => apiVendors[key]?.types || [])
-    .map(type => type.trim().toLowerCase());
-  const signals = { version: 2, security_storage: 'granted' };
-  Object.entries(GCM_SIGNAL_TYPES).forEach(([signal, types]) => {
-    signals[signal] = acceptedTypes.some(t => types.some(w => t.includes(w))) ? 'granted' : 'denied';
-  });
-  return signals;
-};
+// Google Consent Mode switches, one per signal, all off until the user acts.
+const GCM_ALL_OFF = Object.fromEntries(GOOGLE_CONSENT_MODE_TYPES.map(type => [type, false]));
+const GCM_ALL_ON = Object.fromEntries(GOOGLE_CONSENT_MODE_TYPES.map(type => [type, true]));
 
 export default function App() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -82,6 +69,11 @@ export default function App() {
   const [vendorsLoading, setVendorsLoading] = useState(true);
   const [vendorsError, setVendorsError] = useState(null);
   const [vendors, setVendors] = useState({}); // Dynamic vendor preferences
+  const [gcmSwitches, setGcmSwitches] = useState(GCM_ALL_OFF); // Google Consent Mode step
+  // Whether the resolved configuration shows the Google Consent Mode step.
+  // A ref too: submitConsent() can fetch the configuration and read it at once.
+  const [gcmShown, setGcmShown] = useState(false);
+  const gcmShownRef = useRef(false);
   const [apiVendors, setApiVendors] = useState({}); // Populated from GET /mobile/vendors/{projectId}
   const [failedImages, setFailedImages] = useState(new Set()); // Track failed image loads
   const [consentStatus, setConsentStatus] = useState('Not Set');
@@ -189,6 +181,7 @@ export default function App() {
       vendorsRequestRef.current += 1;
       setApiVendors({});
       setVendors({});
+      setGcmSwitches(GCM_ALL_OFF);
       setVendorsError(null);
       setVendorsLoading(true);
       // The token too: on a cold start the default project's init can finish
@@ -209,6 +202,8 @@ export default function App() {
   // so neither can be updated without the other.
   const resetConsentState = () => {
     setConfigId(null);
+    gcmShownRef.current = false;
+    setGcmShown(false);
     setCurrentUserToken(null);
     setLastConsentToken(null);
     setLastConsentId(null);
@@ -230,6 +225,7 @@ export default function App() {
       [key]: true
     }), {});
     setVendors(allAccepted);
+    setGcmSwitches(GCM_ALL_ON);
   };
 
   // Reject all vendors
@@ -239,6 +235,12 @@ export default function App() {
       [key]: false
     }), {});
     setVendors(allRejected);
+    setGcmSwitches(GCM_ALL_OFF);
+  };
+
+  // Toggle one Google Consent Mode signal
+  const toggleGcm = (type) => {
+    setGcmSwitches(prev => ({ ...prev, [type]: !prev[type] }));
   };
 
 
@@ -281,11 +283,13 @@ export default function App() {
       vendorPreferences[vendorKey] = vendors[vendorKey] || false;
     });
 
-    const acceptedKeys = Object.keys(vendorPreferences).filter(key => vendorPreferences[key]);
+    // Send the block, and count its signals, only when the step is shown.
+    const googleConsentMode = gcmShownRef.current ? buildGoogleConsentMode(gcmSwitches) : null;
 
     const consent = {
-      // `accept` reflects what the user actually chose, not the button they pressed.
-      accept: acceptedKeys.length > 0,
+      // `accept` is true only when every vendor and every Google signal is on.
+      // A partial choice is not an accept, as on the web CMP.
+      accept: computeAccept(vendorPreferences, googleConsentMode),
       token: tokenToUse,
       timestamp: new Date().toISOString(),
       headers: {
@@ -299,7 +303,7 @@ export default function App() {
         },
         vendors: vendorPreferences,
         // Must live inside `preferences` — at the top level it is silently ignored.
-        googleConsentMode: buildGoogleConsentMode(apiVendors, acceptedKeys)
+        ...(googleConsentMode ? { googleConsentMode } : {})
       }
     };
 
@@ -332,11 +336,12 @@ export default function App() {
       if (response.ok || response.status === 201) {
         const consentId = parsedData.consentId || parsedData._id || 'saved';
 
-        const vendorKeys = Object.keys(vendorPreferences);
-        const allAccepted = vendorKeys.length > 0 && acceptedKeys.length === vendorKeys.length;
-        setConsentStatus(!consent.accept
-          ? '🚫 All Rejected'
-          : allAccepted ? '✅ All Accepted' : '⚙️ Custom Preferences');
+        const anyOn = Object.values(vendorPreferences).some(Boolean)
+          || (googleConsentMode !== null
+            && GOOGLE_CONSENT_MODE_TYPES.some(type => googleConsentMode[type] === 'granted'));
+        setConsentStatus(consent.accept
+          ? '✅ All Accepted'
+          : anyOn ? '⚙️ Custom Preferences' : '🚫 All Rejected');
         setLastConsentId(consentId);
         Alert.alert(
           '✅ Success',
@@ -375,6 +380,9 @@ export default function App() {
         const data = await response.json();
         if (data.defaultConfigId) {
           if (!isCurrent()) return null;
+          const shown = isGoogleConsentModeShown(data, data.defaultConfigId);
+          gcmShownRef.current = shown;
+          setGcmShown(shown);
           setConfigId(data.defaultConfigId);
           return data.defaultConfigId;
         }
@@ -910,6 +918,25 @@ export default function App() {
                   </View>
                 </View>
               ))
+            )}
+            {gcmShown && !vendorsLoading && !vendorsError && (
+              <View style={styles.vendorItem}>
+                <Text style={styles.vendorName}>Google Consent Mode</Text>
+                {GOOGLE_CONSENT_MODE_TYPES.map(type => (
+                  <View key={type} style={styles.vendorRow}>
+                    <View style={styles.vendorInfo}>
+                      <Text style={styles.vendorDesc}>{type}</Text>
+                    </View>
+                    <Switch
+                      value={gcmSwitches[type]}
+                      onValueChange={() => toggleGcm(type)}
+                      trackColor={{ false: '#ddd', true: '#32C832' }}
+                      thumbColor={gcmSwitches[type] ? '#fff' : '#f4f3f4'}
+                      disabled={loading}
+                    />
+                  </View>
+                ))}
+              </View>
             )}
           </ScrollView>
 

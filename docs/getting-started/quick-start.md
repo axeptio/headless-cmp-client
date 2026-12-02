@@ -111,7 +111,7 @@ await fetch(`${BASE_URL}/mobile/consents/${PROJECT_ID}/cookies/${defaultConfigId
     'Content-Type': 'application/json',
   },
   body: JSON.stringify({
-    accept: true,
+    accept: false,
     token,
     preferences: {
       vendors: { google_analytics: true, facebook_pixel: false },

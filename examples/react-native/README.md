@@ -159,7 +159,7 @@ This is exactly what the app sends:
 
 ```json
 {
-  "accept": true,
+  "accept": false,
   "token": "flfvv6d974b9jxwd",
   "timestamp": "2025-06-01T12:05:00.000Z",
   "headers": {
@@ -177,13 +177,10 @@ This is exactly what the app sends:
     },
     "googleConsentMode": {
       "version": 2,
-      "security_storage": "granted",
       "analytics_storage": "denied",
       "ad_storage": "granted",
       "ad_user_data": "granted",
-      "ad_personalization": "granted",
-      "functionality_storage": "granted",
-      "personalization_storage": "denied"
+      "ad_personalization": "granted"
     }
   }
 }
@@ -191,10 +188,13 @@ This is exactly what the app sends:
 
 Notes on the payload:
 
-- `accept` reflects whether any vendor was accepted, not which button was pressed.
+- `accept` is `true` only when every vendor and every Google signal is on (`computeAccept` in `consentPayload.js`), as on the web CMP.
 - `googleConsentMode` lives **inside** `preferences`; at the top level it is silently ignored.
-- All seven Google Consent Mode v2 signals are sent, derived from the accepted vendors' `type`
-  values (`buildGoogleConsentMode` in `App.js`). `security_storage` is always `granted`.
+- The four Google Consent Mode v2 signals are sent from their own switches, off until the user
+  acts (`buildGoogleConsentMode` in `consentPayload.js`). They are shown, sent and counted for
+  `accept` only when the configuration has `googleConsentMode.display` set to `true`.
+- The vendor list has no steps, so `info` and `partners` step rules are not shown here. See
+  [Screens](../../docs/ui/screens.md#purpose-steps-layout-and-read-only-steps).
 
 See [Consent Model](../../docs/getting-started/consent-model.md) for the full schema.
 

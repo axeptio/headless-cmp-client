@@ -46,7 +46,7 @@ The app uses these dependencies:
 
 The entire implementation lives in `App.js`. There is no separate SDK, no installable package, and no pre-built components. The app is a reference implementation: read it, understand the API calls, then build your own UI.
 
-> The example app is kept in sync with this guide: it keys `preferences.vendors` on the vendor `name` slug, derives `accept` from the user's choices, and sends all seven Google Consent Mode v2 signals inside `preferences`.
+> The example app is kept in sync with this guide: it keys `preferences.vendors` on the vendor `name` slug, sets `accept` with the web CMP rule (`computeAccept` in `consentPayload.js`), and sends the four Google Consent Mode v2 signals from their own switches inside `preferences`. It lists vendors from `GET /mobile/vendors/{projectId}`, with no steps, so it does not show `info` or `partners` steps.
 
 ---
 
@@ -121,7 +121,7 @@ The `submitConsent()` function builds the payload and posts it:
 
 ```javascript
 const consent = {
-  accept: acceptedKeys.length > 0,
+  accept: computeAccept(vendorPreferences, googleConsentMode), // null when the step is not shown
   token: tokenToUse,
   timestamp: new Date().toISOString(),
   headers: {
@@ -134,7 +134,8 @@ const consent = {
       identifier: currentConfigId
     },
     vendors: vendorPreferences,   // { "googletagmanager": true, ... }
-    googleConsentMode: buildGoogleConsentMode(apiVendors, acceptedKeys)
+    // Only when the Google Consent Mode step is shown; never send null.
+    ...(googleConsentMode ? { googleConsentMode } : {})
   }
 };
 
@@ -188,6 +189,8 @@ Using `react-native-keychain`:
 npm install react-native-keychain
 ```
 
+`react-native-keychain` is a native module. In an Expo app it needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not Expo Go. Version 11 needs React Native 0.82 or later; on an earlier version, install `react-native-keychain@10`. In an Expo app, [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/) is an alternative that also runs in Expo Go.
+
 ```javascript
 import * as Keychain from 'react-native-keychain';
 
@@ -208,11 +211,11 @@ Store the user token (from `GET /mobile/token`) the same way. The user token doe
 
 ### Handle the `accept` field correctly
 
-Set `accept` from the user's actual choice, not from the button they pressed:
+Set `accept` from the user's actual choice, not from the button they pressed. It is `true` only when every counted choice is on; a partial choice is `false`:
 
 ```javascript
 const consent = {
-  accept: hasUserAcceptedAnyVendor,  // true if at least one vendor is accepted
+  accept: everyCountedChoiceIsOn,  // see Screens: Buttons and what they send
   token: userToken,
   preferences: {
     vendors: vendorPreferences  // { "googletagmanager": true, ... }
@@ -224,11 +227,11 @@ Both `accept: true` and `accept: false` are valid. See [Consent Model: accept](.
 
 ### Include Google Consent Mode signals
 
-If you use Google products (Analytics, Ads, Tag Manager), include all 7 GCM v2 signals inside `preferences` (not at the top level):
+If you use Google products (Analytics, Ads, Tag Manager), show the Google Consent Mode step and send its four signals inside `preferences` (not at the top level):
 
 ```javascript
 const consent = {
-  accept: true,
+  accept: false,
   token: userToken,
   preferences: {
     vendors: { googletagmanager: true, google_firebase_analytics: false },
@@ -237,10 +240,7 @@ const consent = {
       ad_storage: 'denied',
       analytics_storage: 'granted',
       ad_user_data: 'denied',
-      ad_personalization: 'denied',
-      functionality_storage: 'denied',
-      personalization_storage: 'denied',
-      security_storage: 'denied'
+      ad_personalization: 'denied'
     }
   }
 };
@@ -303,44 +303,74 @@ import NetInfo from '@react-native-community/netinfo';
 
 const QUEUE_KEY = 'axeptio_consent_queue';
 
+// Every read-modify-write of the queue runs through this chain, one at a
+// time, so a consent queued during a retry pass is never overwritten.
+let queueChain = Promise.resolve();
+const withQueue = (task) => {
+  const run = queueChain.then(task, task);
+  queueChain = run.catch(() => {});
+  return run;
+};
+
 // Add a consent to the queue
-async function enqueueConsent(consent, projectId, configId) {
-  const raw = await AsyncStorage.getItem(QUEUE_KEY);
-  const queue = raw ? JSON.parse(raw) : [];
-  queue.push({ consent, projectId, configId, timestamp: Date.now(), retries: 0 });
-  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+function enqueueConsent(consent, projectId, configId) {
+  return withQueue(async () => {
+    const raw = await AsyncStorage.getItem(QUEUE_KEY);
+    const queue = raw ? JSON.parse(raw) : [];
+    queue.push({ consent, projectId, configId, timestamp: Date.now(), retries: 0 });
+    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  });
 }
 
+// Back-off: 5 s, 10 s, 20 s ... capped at 10 minutes.
+const nextAttemptAt = (retries) => Date.now() + Math.min(5000 * 2 ** retries, 600000);
+
 // Process the queue when online
-async function processQueue(apiBase, apiToken) {
-  const raw = await AsyncStorage.getItem(QUEUE_KEY);
-  if (!raw) return;
+function processQueue(apiBase, apiToken) {
+  return withQueue(async () => {
+    const raw = await AsyncStorage.getItem(QUEUE_KEY);
+    if (!raw) return;
 
-  const queue = JSON.parse(raw);
-  const failed = [];
+    const queue = JSON.parse(raw);
+    const kept = [];
 
-  for (const item of queue) {
-    try {
-      await fetch(
-        `${apiBase}/consents/${item.projectId}/cookies/${item.configId}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiToken}`
-          },
-          body: JSON.stringify(item.consent)
-        }
-      );
-    } catch {
-      if (item.retries < 3) {
-        failed.push({ ...item, retries: item.retries + 1 });
+    for (const item of queue) {
+      if (item.nextAttemptAt && item.nextAttemptAt > Date.now()) {
+        kept.push(item); // Not due yet.
+        continue;
       }
-      // Drop items after 3 retries
+      const retry = () => kept.push({
+        ...item,
+        retries: item.retries + 1,
+        nextAttemptAt: nextAttemptAt(item.retries)
+      });
+      let response;
+      try {
+        response = await fetch(
+          `${apiBase}/consents/${item.projectId}/cookies/${item.configId}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiToken}`
+            },
+            body: JSON.stringify(item.consent)
+          }
+        );
+      } catch {
+        retry(); // Offline or network error: keep the item.
+        continue;
+      }
+      // fetch() does not throw on an HTTP error, so check the status.
+      if (response.ok) continue; // Stored: drop it from the queue.
+      if (response.status === 429 || response.status >= 500) {
+        retry(); // Keep it, and wait before the next attempt.
+      }
+      // Any other 4xx will not succeed on retry: log it and drop it.
     }
-  }
 
-  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(failed));
+    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(kept));
+  });
 }
 
 // Listen for reconnection
@@ -350,6 +380,8 @@ NetInfo.addEventListener(state => {
   }
 });
 ```
+
+Also call `processQueue` at app start and on a timer, so an item that was not due at the last reconnect is retried while the device stays online.
 
 > **Note**: The `POST /mobile/consents/batch` endpoint listed in Swagger is not implemented. To submit multiple queued consents, call the single-consent endpoint for each one.
 

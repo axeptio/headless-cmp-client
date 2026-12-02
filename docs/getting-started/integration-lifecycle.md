@@ -223,7 +223,7 @@ curl -X POST https://headless-api.axeptio.tech/mobile/consents/507f1f77bcf86cd79
   -H "Authorization: Bearer YOUR_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "accept": true,
+    "accept": false,
     "token": "flfvv6d974b9jxwd",
     "preferences": {
       "vendors": {
@@ -247,7 +247,7 @@ curl -X POST https://headless-api.axeptio.tech/mobile/consents/507f1f77bcf86cd79
     "country": "GB",
     "userAgent": "..."
   },
-  "accept": true,
+  "accept": false,
   "collection": "cookies",
   "identifier": "6859079473219bcbb8435079",
   "token": "flfvv6d974b9jxwd",
@@ -297,7 +297,7 @@ curl "https://headless-api.axeptio.tech/mobile/client/507f1f77bcf86cd799439011/c
   "projectId": "507f1f77bcf86cd799439011",
   "createdAt": "2025-06-01T12:05:00.000Z",
   "timestamp": "2025-06-01T12:05:00.000Z",
-  "accept": true,
+  "accept": false,
   "collection": "cookies",
   "identifier": "6859079473219bcbb8435079",
   "token": "flfvv6d974b9jxwd",

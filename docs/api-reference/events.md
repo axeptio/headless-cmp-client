@@ -343,6 +343,8 @@ When `serverEvents` is on:
 
 **Headers for `cookies:loaded`:** on the configuration and geolocation calls, send `X-Axeptio-Token` (the visitor's token, 10 to 100 characters from `A-Z a-z 0-9 _ . -`), plus `X-SDK-Version` and `X-App-Version` (1 to 64 characters from `A-Z a-z 0-9 . _ + -`). An invalid value is treated as absent. Native SDKs send these headers on the same calls.
 
+**Known limitation:** the gateway counts every vendor in `preferences.vendors` when it computes the outcome, including vendors on an `info` step. A Reject all on a configuration with an `info` step is therefore emitted as `cookies:consent:partial`, where the web CMP reports `reject`.
+
 **Client copies:** when `serverEvents` is on, the gateway drops matching copies from client batches, so the same event is not counted twice.
 
 - A client `cookies:loaded` is dropped when the gateway emitted one for the same token and configuration in the last 30 minutes. Otherwise it is forwarded.

@@ -363,7 +363,7 @@ Records a user's consent choices.
 
 ```json
 {
-  "accept": true,
+  "accept": false,
   "token": "flfvv6d974b9jxwd",
   "preferences": {
     "vendors": {
@@ -393,7 +393,7 @@ For the full payload schema (including `googleConsentMode`, `preferences.config`
     "country": "GB",
     "userAgent": "..."
   },
-  "accept": true,
+  "accept": false,
   "collection": "cookies",
   "identifier": "6859079473219bcbb8435079",
   "token": "flfvv6d974b9jxwd",
