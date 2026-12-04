@@ -163,7 +163,7 @@ populated but `vendors`, `stacks` and `publisherRestrictions` empty.
 
 > On a `tcf` configuration:
 >
-> - each `vendors[]` entry is `{ id, name, purposes, legIntPurposes, flexiblePurposes, specialPurposes, features, specialFeatures, policyUrl, axeptio }` — `id` is the IAB vendor id, the arrays are GVL ids, `axeptio` is Axeptio metadata or `null`;
+> - each `vendors[]` entry is `{ id, name, purposes, legIntPurposes, flexiblePurposes, specialPurposes, features, specialFeatures, policyUrl, axeptio }` — `id` is the IAB vendor id for an IAB vendor, or the custom vendor id (see below), the arrays are GVL ids, `axeptio` is Axeptio metadata or `null`;
 > - custom vendors, which have no IAB id, come with ids `10000` and above;
 > - `axeptio.name` is the vendor's Axeptio name, the key of `preferences.vendors` in the [consent proof](#consent-proof);
 > - `stacks` holds the stacks you configured, keyed by stack id;
@@ -407,7 +407,7 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/decode?tc=CQrQMwAQrQMwAEEABAE
   -H "Authorization: Bearer YOUR_API_TOKEN"
 ```
 
-**Response:**
+**Response** (mobile API 0.28.0; 0.27.0 omits `vendorsDisclosed`):
 
 ```json
 {
@@ -428,7 +428,8 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/decode?tc=CQrQMwAQrQMwAEEABAE
     "legitimateInterests": [],
     "customConsents": [],
     "customLegitimateInterests": []
-  }
+  },
+  "vendorsDisclosed": []
 }
 ```
 
@@ -649,8 +650,9 @@ TCF submissions return JSON errors, with a `details` array on schema failures:
 
 ### Consent proof
 
-The web TCF CMP and the native SDKs send a consent proof with each TCF consent. Send the same
-fields:
+The web TCF CMP and the native SDKs send a consent proof with each TCF consent. The gateway does
+not require it: the first example above is the minimum it accepts. Send the same fields as the web
+CMP so your records match its records:
 
 - `preferences.vendors`: every vendor the configuration shows, IAB and custom, keyed by
   `axeptio.name` from the [configuration projection](#configuration-projection). The value is `true`
