@@ -331,7 +331,7 @@ output.
 | `vendors`           | No       | `{ consents: [IAB vendor ids], legitimateInterests: [IAB vendor ids] }`                                  |
 | `specialFeatures`   | No       | Opted-in special feature ids                                                                             |
 | `publisher`         | No       | `{ consents, legitimateInterests, customConsents, customLegitimateInterests }` for the publisher segment |
-| `vendorsDisclosed`  | No       | IAB vendor ids shown to the user, for the disclosed-vendors segment. Mobile API 0.28.0 and later         |
+| `vendorsDisclosed`  | No       | Vendor ids shown to the user, for the disclosed-vendors segment. Mobile API 0.28.0 and later             |
 
 **Example** (`cmpId: 260` is an example value, not a real registration — use your own):
 
@@ -361,25 +361,27 @@ curl -X POST "https://headless-api.axeptio.tech/mobile/tcf/encode" \
 
 Encoding is lenient where storage is not:
 
-- vendor ids that are not in the GVL are dropped silently, still with `200`;
+- vendor ids that are not in the GVL are dropped silently, still with `200`. The GVL the API serves
+  includes your custom vendors, with ids `10000` and above, so their ids are kept;
 - `cmpVersion: 0` encodes fine, but the consent endpoint then rejects that string with
   `400 invalid_cmp`.
 
 `vendorsDisclosed` must be an array of integers. Another value returns `400 invalid_argument`, and a
 non-integer id returns `400 bad_format`. Omitted, `null` or empty, the disclosed-vendors segment is
-empty. Send every IAB vendor the configuration shows, as the web CMP does.
+empty. Send every vendor the configuration shows, as the web CMP does.
 
 ### From the user's choice to the request
 
 The web CMP and the native SDKs build the request the same way:
 
-- **Accept all:** every purpose, special feature and vendor of the configuration, for consent and
-  for legitimate interest where the vendor declares it.
+- **Accept all:** every purpose, special feature and vendor for consent, and legitimate interest
+  for every purpose and for every vendor that declares one.
 - **Reject all:** empty `purposes`, `vendors` and `specialFeatures`.
-- **Partial choice:** only the switches the user turned on. A purpose or special feature switch
-  sets its own id. A vendor switch sets that vendor and nothing else.
+- **Partial choice:** only the switches the user turned on. Each purpose, purpose legitimate
+  interest, special feature, vendor and vendor legitimate interest switch sets its own id. Accepting
+  a vendor never sets a purpose.
 - **Legitimate interest** starts off. A purpose or vendor is in `legitimateInterests` only when the
-  user's choice turned it on.
+  user turned it on.
 
 **Responses:** `200` encoded, `400` invalid body (see [Errors](#errors)), `401` unauthorized,
 `405` for any method other than `POST`
@@ -660,7 +662,11 @@ fields:
 The gateway stores these fields as sent. The TCF consent outcome event is computed from `tcString`
 only.
 
-**Example** (staging, a partial choice):
+`tcString` in the proof keeps your custom vendors. The string you expose to IAB vendors on the
+device, such as `IABTCF_TCString`, must not: encode a second string without ids `10000` and above,
+as the web CMP and the native SDKs do.
+
+**Example** (staging, a partial choice, trimmed to two vendors):
 
 ```bash
 curl -X POST "https://staging-api.axeptio.tech/mobile/consents/YOUR_PROJECT_ID/cookies/YOUR_CONFIG_ID" \
@@ -671,8 +677,8 @@ curl -X POST "https://staging-api.axeptio.tech/mobile/consents/YOUR_PROJECT_ID/c
     "token": "tcfproof1796374928",
     "preferences": {
       "config": { "identifier": "YOUR_CONFIG_ID", "language": "en", "name": "test-en-EU" },
-      "vendors": { "33across": true, "acuityads": false, "iadvize": true },
-      "tcString": "CQutBkAQutBkAEEABAENC8FgAIAAAAAAAAqIF5wAQF5gAAAA.IF5wAgAAgLzA.YAAAAAAAAAAA",
+      "vendors": { "33across": true, "acuityads": false },
+      "tcString": "CQutBkAQutBkAEEABAENC8FgAAAAAAAAAAqIAdQAQAdAAAAA.IBzwAgAdADnA.YAAAAAAAAAAA",
       "cmpVersion": 1,
       "gdprApplies": true
     }
