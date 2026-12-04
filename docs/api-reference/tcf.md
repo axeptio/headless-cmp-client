@@ -362,7 +362,7 @@ curl -X POST "https://headless-api.axeptio.tech/mobile/tcf/encode" \
 Encoding is lenient where storage is not:
 
 - vendor ids that are not in the GVL are dropped silently, still with `200`. The GVL the API serves
-  includes your custom vendors, with ids `10000` and above, so their ids are kept;
+  includes the Axeptio custom vendors, with ids `10000` and above, so their ids are kept;
 - `cmpVersion: 0` encodes fine, but the consent endpoint then rejects that string with
   `400 invalid_cmp`.
 
@@ -436,7 +436,8 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/decode?tc=CQrQMwAQrQMwAEEABAE
 From mobile API 0.28.0, the response also carries `vendorsDisclosed`: the sorted vendor ids of
 the disclosed-vendors segment, or `[]` when it is empty.
 
-The string round-trips: every field sent to encode comes back unchanged. `created` and
+The string round-trips: every field sent to encode comes back with the same values. Id arrays come
+back sorted, and ids dropped at encode are absent. `created` and
 `lastUpdated` are set by the encoder and only carry the day.
 
 The Swagger example value for `tc` (`COtybn4OtybnEAAABAENAA`) is not a valid string and returns
