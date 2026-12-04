@@ -172,19 +172,19 @@ The app sends these events. "Server" means the gateway can emit the same event i
 
 These snake_case names are still accepted with `X-Mobile-Platform: headless`. They are forwarded under the name shown.
 
-| Sent as              | Forwarded as                     | Deprecated? | Sunset     |
-| -------------------- | -------------------------------- | ----------- | ---------- |
-| `page_view`          | `pageview`                       | Yes         | 2027-03-01 |
-| `consent_displayed`  | `cookies:open`                   | Yes         | 2027-03-01 |
-| `consent_accepted`   | `cookies:consent:accept`         | Yes         | 2027-03-01 |
-| `consent_rejected`   | `cookies:consent:reject`         | Yes         | 2027-03-01 |
-| `consent_partial`    | `cookies:consent:partial`        | Yes         | 2027-03-01 |
-| `settings_opened`    | `settings_opened` (unchanged)    | Yes         | 2027-03-01 |
-| `category_toggled`   | `category_toggled` (unchanged)   | Yes         | 2027-03-01 |
-| `app_att_authorized` | `app_att_authorized` (unchanged) | No          | None       |
-| `app_att_denied`     | `app:att:denied`                 | No          | None       |
+| Sent as              | Forwarded as                   | Deprecated? | Sunset     |
+| -------------------- | ------------------------------ | ----------- | ---------- |
+| `page_view`          | `pageview`                     | Yes         | 2027-03-01 |
+| `consent_displayed`  | `cookies:open`                 | Yes         | 2027-03-01 |
+| `consent_accepted`   | `cookies:consent:accept`       | Yes         | 2027-03-01 |
+| `consent_rejected`   | `cookies:consent:reject`       | Yes         | 2027-03-01 |
+| `consent_partial`    | `cookies:consent:partial`      | Yes         | 2027-03-01 |
+| `settings_opened`    | `settings_opened` (unchanged)  | Yes         | 2027-03-01 |
+| `category_toggled`   | `category_toggled` (unchanged) | Yes         | 2027-03-01 |
+| `app_att_authorized` | `app:att:authorized` (0.28.0)  | No          | None       |
+| `app_att_denied`     | `app:att:denied`               | No          | None       |
 
-Migrate the seven deprecated names to the widget names before 2027-03-01. Replace `settings_opened` with `cookies:open`, and `category_toggled` with the `cookies:vendors:toggle*` events. `app_att_authorized` and `app_att_denied` are not deprecated.
+Migrate the seven deprecated names to the widget names before 2027-03-01. Replace `settings_opened` with `cookies:open`, and `category_toggled` with the `cookies:vendors:toggle*` events. `app_att_authorized` and `app_att_denied` are not deprecated. On mobile API 0.27.0, `app_att_authorized` is forwarded unchanged.
 
 ### Event types sent by native SDKs
 

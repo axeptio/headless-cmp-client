@@ -109,6 +109,11 @@ Axeptio.shared.presentConsentFlow(from: someViewController, for: .all)
 
 The flow moves through its steps and closes itself when the user finishes.
 
+To reopen only the cookie choices, for example from a privacy settings button, pass `.cookieOnly`. It never shows the ATT or permission steps. From the SDK release after 1.4.1:
+
+- `.cookieOnly` saves the choice as made, even while ATT is not answered. Before, it waited for the ATT answer.
+- `.all` and `.cookieAndAttOnly` show the ATT pre-screen only while the ATT status is not determined. Once the user has answered, reopening skips it.
+
 To react to the status as it changes, read `consentStatus`:
 
 ```swift
