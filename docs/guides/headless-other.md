@@ -99,7 +99,7 @@ To share the consent with a web page, open the page with the same consent token 
 
 ### When to ask again
 
-Show the screens again when the consent lifetime has passed, when `askNewConsent` is on and a new vendor appears, or when another configuration is resolved. Rules: [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
+Show the screens again when the consent lifetime has passed, when `askNewConsent` is on and a new vendor appears, or when another configuration is resolved. Keep the same consent token: submit the new choice under it. Rules: [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
 
 ### Clear consent
 

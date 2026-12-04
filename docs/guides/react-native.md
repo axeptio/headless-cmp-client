@@ -242,6 +242,8 @@ await Keychain.resetInternetCredentials(SERVICE);
 
 Store the user token (from `GET /mobile/token`) the same way. The user token does not expire, so generate it once per user/device and reuse it. Never give it an expiry, rotate it or regenerate it on a timer: a new token loses the user's stored consent. See [Identifiers](../getting-started/identifiers.md).
 
+When consent is asked again, for example after a vendor change in the published configuration, keep the same token and submit the new choice under it. Only the choices change. See [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
+
 ### Handle the `accept` field correctly
 
 Set `accept` from the user's actual choice, not from the button they pressed. It is `true` only when every counted choice is on; a partial choice is `false`:
