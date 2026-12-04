@@ -78,6 +78,8 @@ npm start
 ### Minimal integration (React Native)
 
 ```javascript
+import { Platform } from 'react-native';
+
 const PROJECT_ID = 'your_project_id';
 const API_TOKEN  = 'your_api_token';
 const BASE_URL   = 'https://headless-api.axeptio.tech';
@@ -98,7 +100,8 @@ await fetch(`${BASE_URL}/mobile/consents/${PROJECT_ID}/cookies/${defaultConfigId
   headers: {
     Authorization: `Bearer ${API_TOKEN}`,
     'Content-Type': 'application/json',
-    'x-mobile-platform': 'react-native',
+    'X-Mobile-Platform': 'headless', // never 'ios' or 'android': reserved for the Axeptio native SDKs
+    'X-Device-OS': Platform.OS,      // 'ios' or 'android'
   },
   body: JSON.stringify({
     accept: true,
