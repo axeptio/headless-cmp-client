@@ -2,6 +2,8 @@
 
 `POST /mobile/analytics/evts` receives the consent and interaction events your app sends, validates them when you set `X-Mobile-Platform: headless`, and forwards them to Axeptio analytics. Some events can also be emitted by the server instead of your app. Send events as a JSON array, one batch per request, and never send an event type this page does not list.
 
+> **Planned change:** the API will stop accepting events from headless apps (`X-Mobile-Platform: headless`). The server will emit the headless events itself. Events from the native SDKs are not affected. No date is set; the change will be announced in `GET /mobile/changelog` before it applies.
+
 Staging base URL: `https://staging-api.axeptio.tech`. Production: `https://headless-api.axeptio.tech`.
 
 ## Send a batch

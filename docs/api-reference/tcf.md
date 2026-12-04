@@ -159,12 +159,13 @@ each keyed by id like `purposes` (11). With `lang=fr` the GVL labels come back i
 `welcomingScreen` is the configuration's own text and is not translated by `lang`.
 
 This sample comes from a `brands` configuration, which still returns `200` with the GVL sections
-populated but `vendors`, `stacks` and `publisherRestrictions` empty. Only vendors with an IAB id
-are projected.
+populated but `vendors`, `stacks` and `publisherRestrictions` empty.
 
 > On a `tcf` configuration:
 >
-> - each `vendors[]` entry is `{ id, name, purposes, legIntPurposes, flexiblePurposes, specialPurposes, features, specialFeatures, policyUrl, axeptio }` — `id` is the IAB vendor id, the arrays are GVL ids, `axeptio` is Axeptio metadata or `null`;
+> - each `vendors[]` entry is `{ id, name, purposes, legIntPurposes, flexiblePurposes, specialPurposes, features, specialFeatures, policyUrl, axeptio }` — `id` is the IAB vendor id for an IAB vendor, or the custom vendor id (see below), the arrays are GVL ids, `axeptio` is Axeptio metadata or `null`;
+> - custom vendors, which have no IAB id, come with ids `10000` and above;
+> - `axeptio.name` is the vendor's Axeptio name, the key of `preferences.vendors` in the [consent proof](#consent-proof);
 > - `stacks` holds the stacks you configured, keyed by stack id;
 > - each `publisherRestrictions[]` entry is `{ purposeId, restrictionType, vendorIds }`, where `restrictionType` is `0` not allowed, `1` require consent, `2` require legitimate interest.
 
@@ -330,6 +331,7 @@ output.
 | `vendors`           | No       | `{ consents: [IAB vendor ids], legitimateInterests: [IAB vendor ids] }`                                  |
 | `specialFeatures`   | No       | Opted-in special feature ids                                                                             |
 | `publisher`         | No       | `{ consents, legitimateInterests, customConsents, customLegitimateInterests }` for the publisher segment |
+| `vendorsDisclosed`  | No       | Vendor ids shown to the user, for the disclosed-vendors segment. Mobile API 0.28.0 and later             |
 
 **Example** (`cmpId: 260` is an example value, not a real registration — use your own):
 
@@ -359,9 +361,27 @@ curl -X POST "https://headless-api.axeptio.tech/mobile/tcf/encode" \
 
 Encoding is lenient where storage is not:
 
-- vendor ids that are not in the GVL are dropped silently, still with `200`;
+- vendor ids that are not in the GVL are dropped silently, still with `200`. The GVL the API serves
+  includes the Axeptio custom vendors, with ids `10000` and above, so their ids are kept;
 - `cmpVersion: 0` encodes fine, but the consent endpoint then rejects that string with
   `400 invalid_cmp`.
+
+`vendorsDisclosed` must be an array of integers. Another value returns `400 invalid_argument`, and a
+non-integer id returns `400 bad_format`. Omitted, `null` or empty, the disclosed-vendors segment is
+empty. Send every vendor the configuration shows, as the web CMP does.
+
+### From the user's choice to the request
+
+The web CMP and the native SDKs build the request the same way:
+
+- **Accept all:** every purpose, special feature and vendor for consent, and legitimate interest
+  for every purpose and for every vendor that declares one.
+- **Reject all:** empty `purposes`, `vendors` and `specialFeatures`.
+- **Partial choice:** only the switches the user turned on. Each purpose, purpose legitimate
+  interest, special feature, vendor and vendor legitimate interest switch sets its own id. Accepting
+  a vendor never sets a purpose.
+- **Legitimate interest** starts off. A purpose or vendor is in `legitimateInterests` only when the
+  user turned it on.
 
 **Responses:** `200` encoded, `400` invalid body (see [Errors](#errors)), `401` unauthorized,
 `405` for any method other than `POST`
@@ -387,7 +407,7 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/decode?tc=CQrQMwAQrQMwAEEABAE
   -H "Authorization: Bearer YOUR_API_TOKEN"
 ```
 
-**Response:**
+**Response** (mobile API 0.28.0; 0.27.0 omits `vendorsDisclosed`):
 
 ```json
 {
@@ -408,11 +428,16 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/decode?tc=CQrQMwAQrQMwAEEABAE
     "legitimateInterests": [],
     "customConsents": [],
     "customLegitimateInterests": []
-  }
+  },
+  "vendorsDisclosed": []
 }
 ```
 
-The string round-trips: every field sent to encode comes back unchanged. `created` and
+From mobile API 0.28.0, the response also carries `vendorsDisclosed`: the sorted vendor ids of
+the disclosed-vendors segment, or `[]` when it is empty.
+
+The string round-trips: every field sent to encode comes back with the same values. Id arrays come
+back sorted, and ids dropped at encode are absent. `created` and
 `lastUpdated` are set by the encoder and only carry the day.
 
 The Swagger example value for `tc` (`COtybn4OtybnEAAABAENAA`) is not a valid string and returns
@@ -550,6 +575,8 @@ The TCF fields go in `preferences`:
 | `gdprApplies` | Boolean — whether GDPR applies to this user                                               |
 | `version`     | Number, stored as sent                                                                    |
 | `consentFor`  | String, stored as sent                                                                    |
+| `vendors`     | The [consent proof](#consent-proof)                                                       |
+| `config`      | `{ identifier, language, name }`: `name` is the configuration name                        |
 
 `accept` and `token` are required as for any consent.
 
@@ -621,6 +648,47 @@ TCF submissions return JSON errors, with a `details` array on schema failures:
   ]
 }
 ```
+
+### Consent proof
+
+The web TCF CMP and the native SDKs send a consent proof with each TCF consent. The gateway does
+not require it: the first example above is the minimum it accepts. Send the same fields as the web
+CMP so your records match its records:
+
+- `preferences.vendors`: every vendor the configuration shows, IAB and custom, keyed by
+  `axeptio.name` from the [configuration projection](#configuration-projection). The value is `true`
+  when the vendor has consent or legitimate interest. Skip vendors with no Axeptio name.
+- `preferences.config.name`: the configuration's `name` from `GET /mobile/configurations`.
+- `accept`: `true` only when every value in `preferences.vendors` is `true`. A partial choice or a
+  refusal sends `false`. With no named vendor, `accept` is `true`, as on the web.
+
+The gateway stores these fields as sent. The TCF consent outcome event is computed from `tcString`
+only.
+
+`tcString` in the proof keeps your custom vendors. The string you expose to IAB vendors on the
+device, such as `IABTCF_TCString`, must not: encode a second string without ids `10000` and above,
+as the web CMP and the native SDKs do.
+
+**Example** (staging, a partial choice, trimmed to two vendors):
+
+```bash
+curl -X POST "https://staging-api.axeptio.tech/mobile/consents/YOUR_PROJECT_ID/cookies/YOUR_CONFIG_ID" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "accept": false,
+    "token": "tcfproof1796374928",
+    "preferences": {
+      "config": { "identifier": "YOUR_CONFIG_ID", "language": "en", "name": "test-en-EU" },
+      "vendors": { "33across": true, "acuityads": false },
+      "tcString": "CQutBkAQutBkAEEABAENC8FgAAAAAAAAAAqIAdQAQAdAAAAA.IBzwAgAdADnA.YAAAAAAAAAAA",
+      "cmpVersion": 1,
+      "gdprApplies": true
+    }
+  }'
+```
+
+The response echoes the stored record, as in the first example.
 
 ---
 

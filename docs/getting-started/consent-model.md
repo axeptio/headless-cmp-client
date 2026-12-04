@@ -300,9 +300,11 @@ GET /mobile/client/{projectId}/consents/{token}?service=terms&identifier={config
 
 Projects whose configuration has `flowType: "tcf"` submit an IAB TCF consent instead: the same
 endpoint, with `preferences.tcString`, `preferences.cmpVersion`, `preferences.gdprApplies` and
-`preferences.version` in the body. Those submissions are validated against a dedicated schema and
-return JSON error bodies rather than plain text. The TCF flow is not covered in this guide yet —
-see the [Swagger UI](https://headless-api.axeptio.tech/mobile/docs) for the full contract.
+`preferences.version` in the body, plus the consent proof: `preferences.vendors` keyed by Axeptio
+vendor name and `preferences.config.name`. Those submissions are validated against a dedicated
+schema and return JSON error bodies rather than plain text. `accept` is `true` only when every
+named vendor has consent or legitimate interest. See [Submit a TCF consent](../api-reference/tcf.md#submit-a-tcf-consent)
+and [Consent proof](../api-reference/tcf.md#consent-proof).
 
 ---
 
