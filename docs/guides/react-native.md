@@ -125,8 +125,7 @@ const consent = {
   token: tokenToUse,
   timestamp: new Date().toISOString(),
   headers: {
-    'x-mobile-platform': 'react-native',
-    'x-app-version': APP_VERSION
+    'x-app-version': APP_VERSION   // stored as metadata; does not route the request
   },
   preferences: {
     config: {
@@ -146,12 +145,16 @@ const response = await fetch(
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      'Authorization': `Bearer ${apiToken}`
+      'Authorization': `Bearer ${apiToken}`,
+      'X-Mobile-Platform': 'headless',
+      'X-Device-OS': Platform.OS   // 'ios' or 'android'
     },
     body: JSON.stringify(consent)
   }
 );
 ```
+
+`X-Mobile-Platform` is an HTTP header. Set it to `headless`: `ios` and `android` are reserved for the Axeptio native SDKs, and any other value, such as `react-native`, is not recognised. The header sets the `source` of the outcome event the server emits for this consent. See [Platform header](./headless-other.md#platform-header).
 
 For the full payload schema (required and optional fields), see [Consent Model](../getting-started/consent-model.md).
 
@@ -172,6 +175,36 @@ const response = await fetch(
 ```
 
 See [Identifiers](../getting-started/identifiers.md#which-endpoint-needs-which-identifiers) for which parameters each endpoint requires.
+
+### Send events
+
+The example app does not send analytics events. To send them, post a JSON array to `POST /mobile/analytics/evts` with these headers:
+
+```javascript
+await fetch(`${apiBase}/analytics/evts`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${apiToken}`,
+    'Content-Type': 'application/json',
+    'X-Mobile-Platform': 'headless',   // turns on validation; one invalid event rejects the batch
+    'X-Device-OS': Platform.OS         // sets source to sdk-ios or sdk-android
+  },
+  body: JSON.stringify([{
+    type: 'app:open',
+    token: userToken,
+    domain: 'com.example.app',
+    config: { identifier: currentConfigId },
+    preferences: { enabled: [], disabled: [] },
+    userAgent: 'ExampleApp/1.0',
+    pathname: '/',
+    referrer: null
+  }])
+});
+```
+
+Send only the event types the headless endpoint accepts. See [Events](./headless-other.md#events) for the list and [Events API](../api-reference/events.md) for the full contract.
+
+> **Planned change:** the API will stop accepting events from headless apps. The server will emit the headless events itself. No date is set; the change will be announced in `GET /mobile/changelog` before it applies.
 
 ---
 
@@ -207,7 +240,7 @@ const apiToken = credentials ? credentials.password : null;
 await Keychain.resetInternetCredentials(SERVICE);
 ```
 
-Store the user token (from `GET /mobile/token`) the same way. The user token does not expire, so generate it once per user/device and reuse it.
+Store the user token (from `GET /mobile/token`) the same way. The user token does not expire, so generate it once per user/device and reuse it. Never give it an expiry, rotate it or regenerate it on a timer: a new token loses the user's stored consent. See [Identifiers](../getting-started/identifiers.md).
 
 ### Handle the `accept` field correctly
 

@@ -79,6 +79,8 @@ When the user confirms, submit the choice:
 curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cookies/<CONFIG_ID>" \
   -H "Authorization: Bearer <BEARER_TOKEN>" \
   -H "Content-Type: application/json" \
+  -H "X-Mobile-Platform: headless" \
+  -H "X-Device-OS: <ios|android>" \
   -d '{
     "accept": true,
     "token": "<CONSENT_TOKEN>",
@@ -89,6 +91,8 @@ curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cook
     }
   }'
 ```
+
+Send `X-Mobile-Platform: headless` on this call, never `ios` or `android`: those are reserved for the Axeptio native SDKs. See [Platform header](./headless-other.md#platform-header).
 
 Rules for the request body:
 

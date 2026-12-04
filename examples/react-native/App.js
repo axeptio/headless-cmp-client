@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   Image,
   Linking,
+  Platform,
   TextInput
 } from 'react-native';
 import Modal from 'react-native-modal';
@@ -293,7 +294,7 @@ export default function App() {
       token: tokenToUse,
       timestamp: new Date().toISOString(),
       headers: {
-        'x-mobile-platform': 'react-native',
+        // Stored as metadata only. The API routes on the HTTP header below.
         'x-app-version': APP_VERSION
       },
       preferences: {
@@ -319,7 +320,11 @@ export default function App() {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'Authorization': `Bearer ${apiToken}`
+            'Authorization': `Bearer ${apiToken}`,
+            // Headless apps send `headless`; `ios` and `android` are reserved
+            // for the Axeptio native SDKs.
+            'X-Mobile-Platform': 'headless',
+            'X-Device-OS': Platform.OS
           },
           body: JSON.stringify(consent)
         }
