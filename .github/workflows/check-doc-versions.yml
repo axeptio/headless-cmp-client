@@ -6,9 +6,11 @@ name: Check doc versions
 on:
   pull_request:
     branches:
+      - develop
       - master
   push:
     branches:
+      - develop
       - master
 
 permissions:

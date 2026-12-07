@@ -6,6 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the Axeptio Headless CMP Client repository — public documentation and React Native example for integrating Axeptio's consent management solution. The guide has four integration paths: native Android SDK, native iOS SDK, headless API for native apps, headless API for other stacks (React Native, Flutter, Unity, web views). Every path lists the headless API as its requirement.
 
+## Branch and release flow
+
+- `develop` is the integration branch. Every work pull request targets `develop`.
+- `master` holds the published guide: readers and axeptio-skills read it. It changes only through a release pull request from `develop`, merged with a merge commit. The `Master source guard` check fails a pull request into `master` from any other branch, except `hotfix/<name>`.
+- `master` stays the default branch, so `blob/master` links show released content only.
+- After a release, the guide ref in `docs/compatibility.md` is the release pull request's merge commit on `master`. See [Bump the guide](docs/compatibility.md#bump-the-guide).
+
 ## Core Concepts
 
 ### Consent Management Platform (CMP)
