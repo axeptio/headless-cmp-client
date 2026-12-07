@@ -89,7 +89,7 @@ Each `parameters[]` entry has `type`, `title`, `description`, `policyUrl` and `m
 
 ## Labels, images and layout
 
-Mobile API 0.28.0 adds or extends these fields. Production runs 0.27.0 until 0.28.0 ships, so treat each one as optional and keep your own default. Check `GET /mobile/changelog` for the version that added each field.
+Mobile API 0.28.0 adds or extends these fields. Treat each one as optional and keep your own default. Check `GET /mobile/changelog` for the version that added each field.
 
 From the categories endpoints (`GET /mobile/vendors/{projectId}/{configId}/categories` and `GET /mobile/vendors/{projectId}/categories`), Brands only:
 

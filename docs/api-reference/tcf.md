@@ -407,7 +407,7 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/decode?tc=CQrQMwAQrQMwAEEABAE
   -H "Authorization: Bearer YOUR_API_TOKEN"
 ```
 
-**Response** (mobile API 0.28.0; 0.27.0 omits `vendorsDisclosed`):
+**Response** (mobile API 0.28.0):
 
 ```json
 {

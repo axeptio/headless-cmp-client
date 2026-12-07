@@ -10,10 +10,10 @@ If you want to draw your own screens and call the API yourself, see [Native app 
 
 This guide covers:
 
-| Component   | Version                                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Android SDK | 1.4.1. Events marked "SDK release after 1.4.1" need the next release                                                      |
-| Mobile API  | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. Server-side events need 0.27.0 or later |
+| Component   | Version                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| Android SDK | 1.5.0 or later. Current version: see [Compatibility](../compatibility.md). Events marked "since 1.5.0" need 1.5.0 |
+| Mobile API  | 0.28.0 or later. Current version: see [Compatibility](../compatibility.md)                                        |
 
 ## Requirements
 
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
 
 Follow [Consent workflow](../getting-started/consent-workflow.md) for when to show the flow, and [Screens](../ui/screens.md) and [Accessibility](../ui/accessibility.md) for the screen content.
 
-From the SDK release after 1.4.1, reopening the flow skips the permissions step once every permission is allowed. If a permission was denied, that release may still show the permissions step on reopen; a fix is planned for the following patch release.
+From SDK 1.5.0, reopening the flow skips the permissions step once every permission is allowed. If a permission was denied, 1.5.0 may still show the permissions step on reopen; a fix is planned for the following patch release.
 
 Call the `show*` methods only after `initialize()`. Calling one earlier throws `SdkNotInitializedException`.
 
@@ -181,12 +181,12 @@ The analytics events are the same as those of the iOS and WebView SDKs:
 | `cookies:loaded`                                  | After each `app:open`, with session metadata       |
 | `cookies:open`, `cookies:close`                   | The consent flow is shown or closed                |
 | `cookies:consent:accept`, `reject`, `partial`     | The user confirms a choice                         |
-| `cookies:consent:auto-accept`                     | A consent is saved automatically (SDK after 1.4.1) |
+| `cookies:consent:auto-accept`                     | A consent is saved automatically (since 1.5.0)     |
 | `cookies:vendors:toggle:on` / `off`               | One vendor switch changes                          |
 | `cookies:vendors:toggleall:on` / `off`            | The master switch changes                          |
 | `cookies:googleconsenttypes:toggle:on` / `off`    | One Google Consent Mode switch changes             |
 | `cookies:googleconsenttypes:toggleall:on` / `off` | The Google Consent Mode master switch changes      |
-| `cookies:expiration:change`                       | The consent lifetime changes (SDK after 1.4.1)     |
+| `cookies:expiration:change`                       | The consent lifetime changes (since 1.5.0)         |
 
 The Android SDK has no App Tracking Transparency step, so it sends these events without waiting for an answer.
 
