@@ -74,6 +74,8 @@ When the user confirms, submit the choice:
 curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cookies/<CONFIG_ID>" \
   -H "Authorization: Bearer <BEARER_TOKEN>" \
   -H "Content-Type: application/json" \
+  -H "X-Mobile-Platform: headless" \
+  -H "X-Device-OS: <ios|android>" \
   -d '{
     "accept": true,
     "token": "<CONSENT_TOKEN>",
@@ -85,7 +87,7 @@ curl -X POST "https://staging-api.axeptio.tech/mobile/consents/<PROJECT_ID>/cook
   }'
 ```
 
-Send every vendor shown in `preferences.vendors`, with `true` or `false`. Use vendor `name` values, not IDs. The body must be 100 KB or smaller. Retry failed submissions with exponential backoff, and keep the pending choice on the device until the server accepts it.
+Send `X-Mobile-Platform: headless` and `X-Device-OS` on this call too: they set the `source` of the outcome event the server emits (see [Platform header](#platform-header)). Send every vendor shown in `preferences.vendors`, with `true` or `false`. Use vendor `name` values, not IDs. The body must be 100 KB or smaller. Retry failed submissions with exponential backoff, and keep the pending choice on the device until the server accepts it.
 
 For the full payload, see [Consent model](../getting-started/consent-model.md).
 
@@ -97,7 +99,7 @@ To share the consent with a web page, open the page with the same consent token 
 
 ### When to ask again
 
-Show the screens again when the consent lifetime has passed, when `askNewConsent` is on and a new vendor appears, or when another configuration is resolved. Rules: [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
+Show the screens again when the consent lifetime has passed, when `askNewConsent` is on and a new vendor appears, or when another configuration is resolved. Keep the same consent token: submit the new choice under it. Rules: [When to ask again](../getting-started/consent-workflow.md#when-to-ask-again).
 
 ### Clear consent
 
@@ -106,6 +108,18 @@ There is no delete endpoint: drop the cached consent and the token, then get a n
 ### Languages
 
 Pick the configuration in the device language, or pass `language` to the geolocation call. Details: [Languages](../getting-started/consent-workflow.md#languages).
+
+## Platform header
+
+Headless apps send `X-Mobile-Platform: headless`, whatever the stack: React Native, Flutter, Unity, a web view or your own native code. `ios` and `android` are reserved for the Axeptio native SDKs. Send the device OS separately, in `X-Device-OS: ios` or `X-Device-OS: android`.
+
+| `X-Mobile-Platform`                                    | `POST /mobile/analytics/evts`                                                                                                                                                                     | Events the server emits                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `headless`                                             | Body must be a JSON array. Every event is validated; one invalid event rejects the batch. `source` is `sdk-ios` or `sdk-android` from `X-Device-OS` or `userAgent`, else `sdk-app-{brands\|tcf}`. | Attributed to a headless app, with the same `source` rules.                                                              |
+| `ios`, `android`                                       | Treated as Axeptio native SDK traffic: forwarded without validation, `source` is `sdk-app-native-{ios\|android}-{brands\|tcf}`.                                                                   | Attributed to the Axeptio native SDK.                                                                                    |
+| Any other value (`react-native`, `flutter`, …) or none | Not validated. `source` is forwarded as your app sent it, and `metadata.request.mobilePlatform` is `null`.                                                                                        | `cookies:loaded` and `cookies:open` are attributed to a headless app. The consent outcome is emitted without a `source`. |
+
+The `headers` block in the consent body is stored as metadata only. It does not replace the HTTP header. Details: [Events: Source attribution](../api-reference/events.md#source-attribution).
 
 ## Events
 

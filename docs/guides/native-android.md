@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
 
 Follow [Consent workflow](../getting-started/consent-workflow.md) for when to show the flow, and [Screens](../ui/screens.md) and [Accessibility](../ui/accessibility.md) for the screen content.
 
-From SDK 1.5.0, reopening the flow skips the permissions step once every permission is allowed. If a permission was denied, 1.5.0 may still show the permissions step on reopen; a fix is planned for the following patch release.
+From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered.
 
 Call the `show*` methods only after `initialize()`. Calling one earlier throws `SdkNotInitializedException`.
 
