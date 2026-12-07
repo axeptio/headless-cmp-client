@@ -56,7 +56,7 @@ done
 if [ -f docs/compatibility.md ]; then
   missing=""
   refs=$(grep -E '^\|' docs/compatibility.md \
-    | grep -vE '^\|[[:space:]]*:?-' \
+    | grep -vE '^\|([[:space:]]*:?-+:?[[:space:]]*\|)+[[:space:]]*$' \
     | awk -F'|' '{ gsub(/[[:space:]`]/, "", $2); print ($2 == "" ? "<empty>" : $2) }' \
     | grep -vx 'Guideref')
   for ref in $refs; do
