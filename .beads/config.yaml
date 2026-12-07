@@ -54,3 +54,5 @@
 # - github.repo
 
 dolt.shared-server: true
+sync:
+    remote: "https://github.com/axeptio/headless-cmp-client.git"

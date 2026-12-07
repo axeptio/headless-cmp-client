@@ -1,0 +1,12 @@
+{
+  "prefix": "headless-cmp-client",
+  "tech_epic": "headless-cmp-client-tech",
+  "linear": { "team_key": "MSK", "project_id": "d2b1b0f2-53b1-4c05-a85a-dba918abf4bb" },
+  "milestones": [
+    { "slug": "m1", "linear_milestone_id": "4c2d6718-4b2c-4480-9089-4b0e33d3938e", "target": "2026-11-10" },
+    { "slug": "m2", "linear_milestone_id": "76b6ede9-57d0-4e79-bd97-698beee87fba", "target": "2026-11-27" },
+    { "slug": "m3", "linear_milestone_id": "5738b82a-016b-4aeb-ae26-c4d977a3735e", "target": "2026-11-27" }
+  ],
+  "layers": ["Infra", "Back", "Front", "Data", "QA", "DevSecOps"],
+  "risk_labels": ["security", "iam", "bootstrap"]
+}

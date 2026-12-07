@@ -168,3 +168,17 @@ bd close <id>         # Complete work
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
 <!-- END BEADS INTEGRATION -->
+
+## Contributor Protocol
+
+Applies only where the `bd` CLI is installed (`command -v bd`) **and** this repo has a `.beads/` directory. If either is missing, ignore this section and use your own task tracking.
+
+Beads standard: `axeptio/.claude` `docs/beads-standard.md`; config `.beads/standard.json`.
+
+- **Work:** `bd ready` / `bd list -a <role>`. Brief = `bd show <id>` + notes; read only named doc sections.
+- **Ack:** `bd note <id> "ack <token>"`, then `bd update <id> -s in_progress`. Never `--claim`: the assignee is preset and bd refuses it.
+- **File:** one parent (Feature epic or `<prefix>-tech`), one `release:<slug>` (Feature parent's, or `none`), one layer label, `--no-inherit-labels`, `--deps`. Never widen scope.
+- **Ask:** the dispatcher session, never the user. No session names in beads or commits.
+- **Code:** worktree `git worktree add .worktrees/<x> -b <branch> origin/<dev>`; red-green per criterion; `git commit -S`, `%G?` = `G`; no cloud roles (use `ops-request`).
+- **PR:** base dev branch; body Objective/Changes/Verification + `Beads: <id>`; merge-ready = note with evidence + `needs-review` + `--external-ref gh-<PR>`. Humans merge.
+- **Done:** `bd close <id>`, `bd dolt push`, `git worktree remove .worktrees/<x>`.
