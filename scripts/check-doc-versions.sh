@@ -51,14 +51,22 @@ for guide in native-ios native-android headless-native-app headless-other; do
 done
 
 # 4. Every guide ref in the compatibility table exists: a tag, or a commit.
+# Read the first cell of every table row (header and separator excluded), so a malformed
+# value such as 117ad2g fails instead of being skipped.
 if [ -f docs/compatibility.md ]; then
   missing=""
-  refs=$(sed -nE 's/^\| *`?(v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{7,40})`? *\|.*/\1/p' docs/compatibility.md)
+  refs=$(grep -E '^\|' docs/compatibility.md \
+    | grep -vE '^\|[[:space:]]*:?-' \
+    | awk -F'|' '{ gsub(/[[:space:]`]/, "", $2); print ($2 == "" ? "<empty>" : $2) }' \
+    | grep -vx 'Guideref')
   for ref in $refs; do
-    case "$ref" in
-      v*) git rev-parse --verify --quiet "refs/tags/$ref" >/dev/null || missing="$missing$ref (no such tag)"$'\n' ;;
-      *) git cat-file -e "$ref^{commit}" 2>/dev/null || missing="$missing$ref (no such commit)"$'\n' ;;
-    esac
+    if [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      git rev-parse --verify --quiet "refs/tags/$ref" >/dev/null || missing="$missing$ref (no such tag)"$'\n'
+    elif [[ "$ref" =~ ^[0-9a-f]{7,40}$ ]]; then
+      git cat-file -e "$ref^{commit}" 2>/dev/null || missing="$missing$ref (no such commit)"$'\n'
+    else
+      missing="$missing$ref (not a vX.Y.Z tag or a commit SHA)"$'\n'
+    fi
   done
   if [ -n "$missing" ]; then
     fail 'docs/compatibility.md names a guide ref that does not exist:' "${missing%$'\n'}"
