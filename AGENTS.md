@@ -2,6 +2,14 @@
 
 This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
 
+## Branch and release flow
+
+- `develop` is the integration branch. Every work pull request targets `develop`.
+- `master` holds the published guide: readers and axeptio-skills read it. It changes only through a release pull request from `develop`, merged with a merge commit. The `Master source guard` check fails a pull request into `master` from any other branch, except `hotfix/<name>`.
+- After a hotfix into `master`, merge `master` back into `develop` with a pull request (merge commit).
+- `master` stays the default branch, so `blob/master` links show released content only.
+- After a release, the guide ref in `docs/compatibility.md` is the release pull request's merge commit on `master`. See [Bump the guide](docs/compatibility.md#bump-the-guide).
+
 ## Quick Reference
 
 ```bash
