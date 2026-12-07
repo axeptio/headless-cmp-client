@@ -175,9 +175,12 @@ val axeptioEnvironment = AxeptioEnvironment.Production
 
 Use your app's package instead of `com.example.app`.
 
-A shorter option is a check on `BuildConfig.DEBUG`, in the `initialize` block:
+A shorter option is a check on `BuildConfig.DEBUG`. Add the import to `MyApplication`, and replace the `environment` line of the `initialize` block:
 
 ```kotlin
+import io.axeptio.sdk.configuration.AxeptioEnvironment
+
+// in AxeptioSDK.initialize(this) { ... }
 environment = if (BuildConfig.DEBUG) AxeptioEnvironment.Staging else AxeptioEnvironment.Production
 ```
 
