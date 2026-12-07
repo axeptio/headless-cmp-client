@@ -8,7 +8,9 @@
 #   1. a page under docs/ says "Production runs" or "SDK release after";
 #   2. a page under docs/ names 1.4.1 or 0.27.0, outside docs/compatibility.md and the
 #      1.4.1 "Available from" rows of docs/api-reference/events.md;
-#   3. docs/compatibility.md is missing, or a guide's version table does not link to it.
+#   3. docs/compatibility.md is missing, or a guide's version table does not link to it;
+#   4. a row of the compatibility table names a guide ref (tag vX.Y.Z or commit SHA) that
+#      does not exist in this repository. Needs full history and tags (fetch-depth: 0).
 #
 # Usage: scripts/check-doc-versions.sh [repo root]   (default: the repo holding this script)
 set -u
@@ -47,6 +49,29 @@ for guide in native-ios native-android headless-native-app headless-other; do
     fail "docs/guides/$guide.md does not link to ../compatibility.md"
   fi
 done
+
+# 4. Every guide ref in the compatibility table exists: a tag, or a commit.
+# Read the first cell of every table row (header and separator excluded), so a malformed
+# value such as 117ad2g fails instead of being skipped.
+if [ -f docs/compatibility.md ]; then
+  missing=""
+  refs=$(grep -E '^\|' docs/compatibility.md \
+    | grep -vE '^\|([[:space:]]*:?-+:?[[:space:]]*\|)+[[:space:]]*$' \
+    | awk -F'|' '{ gsub(/[[:space:]`]/, "", $2); print ($2 == "" ? "<empty>" : $2) }' \
+    | grep -vx 'Guideref')
+  for ref in $refs; do
+    if [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      git rev-parse --verify --quiet "refs/tags/$ref" >/dev/null || missing="$missing$ref (no such tag)"$'\n'
+    elif [[ "$ref" =~ ^[0-9a-f]{7,40}$ ]]; then
+      git cat-file -e "$ref^{commit}" 2>/dev/null || missing="$missing$ref (no such commit)"$'\n'
+    else
+      missing="$missing$ref (not a vX.Y.Z tag or a commit SHA)"$'\n'
+    fi
+  done
+  if [ -n "$missing" ]; then
+    fail 'docs/compatibility.md names a guide ref that does not exist:' "${missing%$'\n'}"
+  fi
+fi
 
 if [ "$failures" -gt 0 ]; then
   printf '\n%d check(s) failed. Put current versions in docs/compatibility.md only.\n' "$failures"

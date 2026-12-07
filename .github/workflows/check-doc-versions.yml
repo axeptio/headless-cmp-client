@@ -20,5 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # The compatibility check resolves the tags and commits named in docs/compatibility.md.
+          fetch-depth: 0
       - name: Run scripts/check-doc-versions.sh
         run: bash scripts/check-doc-versions.sh
