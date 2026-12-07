@@ -1,0 +1,28 @@
+name: Master source guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  master-source-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require develop or hotfix/<name> as the source of a PR into master
+        env:
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPO" = axeptio/headless-cmp-client ]; then
+            case "$HEAD" in
+              develop|hotfix/?*)
+                echo "$HEAD into master: allowed"
+                exit 0
+                ;;
+            esac
+          fi
+          echo "::error::PRs into master must come from develop or hotfix/<name> on axeptio/headless-cmp-client, not $HEAD_REPO:$HEAD"
+          exit 1
