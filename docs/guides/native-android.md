@@ -22,9 +22,9 @@ This guide covers:
 - A project ID, and a configuration ID (`configId`) if you pin one. See [Identifiers](../getting-started/identifiers.md).
 - Android 13 (API 33) or later. `minSdk 33`.
 - `compileSdk 36` or later, JDK 21, and Kotlin 2.2 or later.
-- A staging host for testing, selected with `environment = AxeptioEnvironment.Staging`. Use production for live data.
+- A staging host for testing, selected with `environment = AxeptioEnvironment.Staging` in debug builds only. Use production for live data.
 
-Keep the bearer token out of source control. Load it from your build configuration or your server.
+Keep the bearer token out of source control. Load it from `local.properties` into `BuildConfig`, or from your server. See [Keep the token in local.properties](#keep-the-token-in-localproperties).
 
 ## Install
 
@@ -65,23 +65,24 @@ Initialise the SDK once, in your `Application.onCreate()`:
 ```kotlin
 import android.app.Application
 import io.axeptio.sdk.AxeptioSDK
-import io.axeptio.sdk.configuration.AxeptioEnvironment
 import io.axeptio.sdk.configuration.AxeptioService
 
 class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AxeptioSDK.initialize(this) {
-            projectId = "<PROJECT_ID>"
-            appVersion = "1.0.0"                   // your app's version name
-            token = "<BEARER_TOKEN>"
+            projectId = BuildConfig.AXEPTIO_PROJECT_ID
+            appVersion = BuildConfig.VERSION_NAME
+            token = BuildConfig.AXEPTIO_TOKEN
             targetService = AxeptioService.Brands  // or AxeptioService.Publisher for IAB TCF
-            environment = AxeptioEnvironment.Staging // omit for production
-            // configId = "<CONFIG_ID>"            // optional, pins one configuration
+            environment = axeptioEnvironment       // from src/debug or src/release
+            // configId = BuildConfig.AXEPTIO_CONFIG_ID  // optional, pins one configuration
         }
     }
 }
 ```
+
+The `BuildConfig` fields come from `local.properties`, and `axeptioEnvironment` comes from the build type. The next sections show both.
 
 Register the class in `AndroidManifest.xml`: `<application android:name=".MyApplication" ...>`.
 
@@ -91,6 +92,108 @@ Register the class in `AndroidManifest.xml`: `<application android:name=".MyAppl
 - `AxeptioService.Publisher` runs the IAB TCF flow.
 
 A pinned `configId` decides the flow. The SDK then ignores the location and the device language. Consent is stored per configuration. If the resolved configuration changes, the user is asked again.
+
+### Keep the token in local.properties
+
+Put the identifiers in `local.properties`, at the root of the project. Android Studio adds this file to `.gitignore`, so it stays out of source control:
+
+```properties
+axeptio.projectId=<PROJECT_ID>
+axeptio.token.staging=<STAGING_BEARER_TOKEN>
+axeptio.token.production=<PRODUCTION_BEARER_TOKEN>
+axeptio.configId=<CONFIG_ID>
+```
+
+`axeptio.configId` is optional. Leave it out unless you pin a configuration.
+
+Copy each token whole. A token can end with `.`, and a truncated token fails with `InvalidAuthToken`. See [Credentials](../getting-started/credentials.md).
+
+In `app/build.gradle.kts`, read the file and turn the values into `BuildConfig` fields. From AGP 9, `BuildConfig` is off by default: turn it on with `buildConfig = true`, or `BuildConfig.AXEPTIO_TOKEN` does not compile. Debug builds get the staging token, release builds get the production token:
+
+```kotlin
+import java.util.Properties
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun localValue(key: String): String = localProperties.getProperty(key, "")
+
+fun quoted(value: String): String = "\"$value\""
+
+android {
+    buildFeatures {
+        buildConfig = true // off by default from AGP 9
+    }
+
+    defaultConfig {
+        buildConfigField("String", "AXEPTIO_PROJECT_ID", quoted(localValue("axeptio.projectId")))
+        buildConfigField("String", "AXEPTIO_CONFIG_ID", quoted(localValue("axeptio.configId")))
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "AXEPTIO_TOKEN", quoted(localValue("axeptio.token.staging")))
+        }
+        release {
+            buildConfigField("String", "AXEPTIO_TOKEN", quoted(localValue("axeptio.token.production")))
+        }
+    }
+}
+```
+
+On a CI server, write `local.properties` from your secret store before the build.
+
+### Use staging in debug builds only
+
+Pick the environment with a source set per build type. Release builds then never contain `AxeptioEnvironment.Staging`.
+
+`app/src/debug/kotlin/com/example/app/AxeptioEnv.kt`:
+
+```kotlin
+package com.example.app
+
+import io.axeptio.sdk.configuration.AxeptioEnvironment
+
+val axeptioEnvironment = AxeptioEnvironment.Staging
+```
+
+`app/src/release/kotlin/com/example/app/AxeptioEnv.kt`:
+
+```kotlin
+package com.example.app
+
+import io.axeptio.sdk.configuration.AxeptioEnvironment
+
+val axeptioEnvironment = AxeptioEnvironment.Production
+```
+
+Use your app's package instead of `com.example.app`.
+
+A shorter option is a check on `BuildConfig.DEBUG`, in the `initialize` block:
+
+```kotlin
+environment = if (BuildConfig.DEBUG) AxeptioEnvironment.Staging else AxeptioEnvironment.Production
+```
+
+With this option, the staging value is still compiled into the release build, but the release build does not use it.
+
+### Stop a release build without production values
+
+This step is optional. Add this to `app/build.gradle.kts` to fail `packageRelease` and `bundleRelease` when the production values are missing:
+
+```kotlin
+tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+    val projectId = localValue("axeptio.projectId")
+    val token = localValue("axeptio.token.production")
+    doFirst {
+        if (projectId.isBlank() || token.isBlank()) {
+            throw GradleException("Set axeptio.projectId and axeptio.token.production in local.properties")
+        }
+    }
+}
+```
 
 ## Show consent
 
@@ -256,5 +359,6 @@ The SDK's [README](https://github.com/axeptio/native-android-sdk/blob/master/REA
 | `ConfigFetchFailed`                    | Network error, or bad bearer token       | Read the error in `onError`. Call `shutdown()`, then `initialize()` to retry. |
 | Consent flow shows in English only     | App strips locales at build time         | Keep the locales you need in `resourceConfigurations` or `localeFilters`.     |
 | Calls fail on the staging host         | Project not set up on staging            | Ask Axeptio to enable the project on staging.                                 |
+| `InvalidAuthToken`                     | Token truncated, or wrong environment    | Copy the whole token, with any final `.`. Use the token of that environment.  |
 
 For the API behind the SDK, see the [API overview](../api-reference/overview.md).
