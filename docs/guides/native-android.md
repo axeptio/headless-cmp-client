@@ -112,7 +112,7 @@ axeptio.configId=<CONFIG_ID>
 
 Copy each token whole. A token can end with `.`, and a truncated token fails with `InvalidAuthToken`. See [Credentials](../getting-started/credentials.md).
 
-In `app/build.gradle.kts`, read the file and turn the values into `BuildConfig` fields. From AGP 9, `BuildConfig` is off by default: turn it on with `buildConfig = true`, or `BuildConfig.AXEPTIO_TOKEN` does not compile. Debug builds get the staging token, release builds get the production token:
+In `app/build.gradle.kts`, read the file and turn the values into `BuildConfig` fields. From AGP 9, `BuildConfig` is off by default: turn it on with `buildConfig = true`, or `BuildConfig.AXEPTIO_TOKEN` does not compile. Debug builds get the staging token, and release builds get the production token:
 
 ```kotlin
 import java.util.Properties
