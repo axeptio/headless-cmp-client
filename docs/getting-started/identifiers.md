@@ -107,6 +107,7 @@ Important characteristics:
 
 - Tokens do not expire. There is no TTL or cleanup mechanism.
 - Generate one token per user (or per device), then store and reuse it for all future consent submissions from that user.
+- When your app asks for consent again, for example after a vendor change in the configuration, reuse the same token. Only the choices change. Get a new token only to clear consent (see [Clear consent](./consent-workflow.md#clear-consent)).
 - Store it in the device's secure storage alongside the API token.
 - This is NOT the same as the Bearer token. The user token goes in the request body and URL path; the Bearer token goes in the `Authorization` header.
 

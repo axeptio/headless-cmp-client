@@ -163,7 +163,6 @@ This is exactly what the app sends:
   "token": "flfvv6d974b9jxwd",
   "timestamp": "2025-06-01T12:05:00.000Z",
   "headers": {
-    "x-mobile-platform": "react-native",
     "x-app-version": "1.0.0"
   },
   "preferences": {

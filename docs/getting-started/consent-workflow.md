@@ -85,6 +85,8 @@ The API does not decide when to show the screens again: your app does, with the 
 
 `askNewConsent` and `expirationTtlDays` are on each entry of `GET /mobile/configurations/{projectId}`, and are left out when the project does not set them. Without `askNewConsent`, a changed vendor list never asks again, and a removed vendor never counts. The lifetime is fixed when the consent is saved: a later change of `expirationTtlDays` applies to new consents only.
 
+Asking again never needs a new token. Keep the stored consent token, show the screens, and submit the new choice under the same token. This holds for every reason in the table, including a vendor change in the published configuration. A new token per re-ask counts every returning user as a new visitor and breaks the link to their earlier consent.
+
 ## Clear consent
 
 There is no endpoint to delete a consent record. The stored record stays on the server as proof of the user's choice. To start over, for example when the user signs out or resets the app:

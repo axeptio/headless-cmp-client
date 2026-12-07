@@ -126,7 +126,6 @@ Client metadata stored alongside the consent. Top-level, **not** inside `prefere
   "token": "flfvv6d974b9jxwd",
   "headers": {
     "user-agent": "MyApp/2.1.0 (iOS 17.0; iPhone)",
-    "x-mobile-platform": "react-native",
     "x-mobile-version": "17.0",
     "x-app-version": "2.1.0",
     "x-device-id": "uuid-device-123",
@@ -136,7 +135,7 @@ Client metadata stored alongside the consent. Top-level, **not** inside `prefere
 }
 ```
 
-`x-mobile-platform` accepts `ios`, `android`, `react-native`, `flutter`, `xamarin`, or `cordova`.
+These keys are stored as metadata only; they do not route the request. To identify a headless app, send the HTTP header `X-Mobile-Platform: headless` on the request itself. `ios` and `android` are reserved for the Axeptio native SDKs. See [Platform header](../guides/headless-other.md#platform-header).
 The API also records its own `headers` block on the response (IP, country, user agent); the two are
 merged, not overwritten.
 
