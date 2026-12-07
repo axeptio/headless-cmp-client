@@ -270,6 +270,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import io.axeptio.sdk.AxeptioEventListener
 import io.axeptio.sdk.AxeptioSDK
+import io.axeptio.sdk.configuration.AxeptioService
 import io.axeptio.sdk.model.AxeptioError
 import io.axeptio.sdk.model.ConsentStatus
 import kotlinx.coroutines.Job
@@ -305,7 +306,7 @@ class AxeptioStarter(private val app: Application) {
                     is ConsentStatus.Ready -> {
                         attempts = 0
                     }
-                    is ConsentStatus.ConfigFetchFailed -> {
+                    ConsentStatus.ConfigFetchFailed -> {
                         fetchFailed = true
                         retryIfAllowed()
                     }
@@ -335,7 +336,13 @@ class AxeptioStarter(private val app: Application) {
         lastError = null
         fetchFailed = false
         AxeptioSDK.initialize(app) {
-            // the same settings as in Initialise
+            // The same settings as in Initialise.
+            projectId = BuildConfig.AXEPTIO_PROJECT_ID
+            appVersion = BuildConfig.VERSION_NAME
+            token = BuildConfig.AXEPTIO_TOKEN
+            targetService = AxeptioService.Brands  // or AxeptioService.Publisher for IAB TCF
+            environment = axeptioEnvironment       // from src/debug or src/release
+            // configId = BuildConfig.AXEPTIO_CONFIG_ID  // optional, pins one configuration
         }
     }
 
@@ -362,7 +369,7 @@ class AxeptioStarter(private val app: Application) {
 }
 ```
 
-Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `is` checks above leave them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too.
+Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `!is AxeptioError.Network` check above leaves them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too.
 
 ## Read and share consent
 

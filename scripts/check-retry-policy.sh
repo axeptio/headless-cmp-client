@@ -5,7 +5,8 @@
 #   1. docs/guides/native-android.md has no "###" section about retrying;
 #   2. that section does not name Network, InvalidAuthToken, ConfigurationUnavailable
 #      and a maximum number of attempts, or its snippet does not wait for a validated
-#      network (NET_CAPABILITY_VALIDATED);
+#      network (NET_CAPABILITY_VALIDATED), matches the ConfigFetchFailed object with "is",
+#      or initialises the SDK without projectId and token;
 #   3. the ConfigFetchFailed rows of the Android status table and troubleshooting table
 #      do not link to that section;
 #   4. docs/guides/native-ios.md does not link to that section;
@@ -54,9 +55,19 @@ if [ -n "$section" ]; then
   printf '%s\n' "$section" | grep -qiE 'maxAttempts *= *[0-9]+|at most [0-9]+ attempts' \
     || fail "the retry section of $android does not give a maximum number of attempts"
   # NET_CAPABILITY_INTERNET alone does not mean the device is online (captive portal).
-  printf '%s\n' "$section" | awk '/^```kotlin/ { on = 1; next } /^```/ { on = 0 } on' \
-    | grep -qF 'NET_CAPABILITY_VALIDATED' \
+  snippet=$(printf '%s\n' "$section" | awk '/^```kotlin/ { on = 1; next } /^```/ { on = 0 } on')
+  printf '%s\n' "$snippet" | grep -qF 'NET_CAPABILITY_VALIDATED' \
     || fail "the retry snippet of $android does not wait for NET_CAPABILITY_VALIDATED"
+  # ConsentStatus.ConfigFetchFailed is an object in the 1.5.0 SDK: match it, do not type-check it.
+  hits=$(printf '%s\n' "$snippet" | grep -nE 'is +(ConsentStatus\.)?ConfigFetchFailed' || true)
+  if [ -n "$hits" ]; then
+    fail "the retry snippet of $android uses \"is\" on the ConfigFetchFailed object" "$hits"
+  fi
+  # The snippet replaces the initialize() call of Initialise, so it must set the same settings.
+  for setting in projectId token; do
+    printf '%s\n' "$snippet" | grep -qE "^ +$setting += " \
+      || fail "the retry snippet of $android does not set $setting when it initialises the SDK"
+  done
 fi
 
 # 3. The ConfigFetchFailed rows of the Android tables link to the section.
