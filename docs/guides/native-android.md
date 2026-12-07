@@ -24,7 +24,7 @@ This guide covers:
 - `compileSdk 36` or later, JDK 21, and Kotlin 2.2 or later.
 - A staging host for testing, selected with `environment = AxeptioEnvironment.Staging` in debug builds only. Use production for live data.
 
-Keep the bearer token out of source control. Load it from `local.properties` into `BuildConfig`, or from your server. See [Keep the token in local.properties](#keep-the-token-in-localproperties).
+Keep the bearer token out of source control. Load it from `local.properties` into `BuildConfig`, or from your server. See [Keep the token in local.properties](#keep-the-token-in-localproperties). `BuildConfig` keeps the token out of source control only: it does not make the token secret. See [Secure storage recommendations](../getting-started/authentication.md#secure-storage-recommendations).
 
 ## Install
 
@@ -95,7 +95,11 @@ A pinned `configId` decides the flow. The SDK then ignores the location and the 
 
 ### Keep the token in local.properties
 
-Put the identifiers in `local.properties`, at the root of the project. Android Studio adds this file to `.gitignore`, so it stays out of source control:
+Put the identifiers in `local.properties`, at the root of the project. Android Studio adds this file to `.gitignore`, so it stays out of source control.
+
+This setup keeps the token out of source control only. It does not keep the token secret. A `BuildConfig` field is compiled into the APK, and anything compiled into the APK can be extracted. The token grants full access to your project, so treat it like a password. The SDK takes the token at `initialize()`, so the token must be on the device. For a release build, prefer to fetch it from your backend and keep it in secure storage, as [Secure storage recommendations](../getting-started/authentication.md#secure-storage-recommendations) describes.
+
+Add these keys:
 
 ```properties
 axeptio.projectId=<PROJECT_ID>
