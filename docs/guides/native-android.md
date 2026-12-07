@@ -24,7 +24,7 @@ This guide covers:
 - `compileSdk 36` or later, JDK 21, and Kotlin 2.2 or later.
 - A staging host for testing, selected with `environment = AxeptioEnvironment.Staging` in debug builds only. Use production for live data.
 
-Keep the bearer token out of source control. Load it from `local.properties` into `BuildConfig`, or from your server. See [Keep the token in local.properties](#keep-the-token-in-localproperties).
+Keep the bearer token out of source control. Load it from `local.properties` into `BuildConfig`, or from your server. See [Keep the token in local.properties](#keep-the-token-in-localproperties). `BuildConfig` keeps the token out of source control only: it does not make the token secret. See [Secure storage recommendations](../getting-started/authentication.md#secure-storage-recommendations).
 
 ## Install
 
@@ -95,7 +95,11 @@ A pinned `configId` decides the flow. The SDK then ignores the location and the 
 
 ### Keep the token in local.properties
 
-Put the identifiers in `local.properties`, at the root of the project. Android Studio adds this file to `.gitignore`, so it stays out of source control:
+Put the identifiers in `local.properties`, at the root of the project. Android Studio adds this file to `.gitignore`, so it stays out of source control.
+
+This setup keeps the token out of source control only. It does not keep the token secret. A `BuildConfig` field is compiled into the APK, and anything compiled into the APK can be extracted. The token grants full access to your project, so treat it like a password. The SDK takes the token at `initialize()`, so the token must be on the device. For a release build, prefer to fetch it from your backend and keep it in secure storage, as [Secure storage recommendations](../getting-started/authentication.md#secure-storage-recommendations) describes.
+
+Add these keys:
 
 ```properties
 axeptio.projectId=<PROJECT_ID>
@@ -108,7 +112,7 @@ axeptio.configId=<CONFIG_ID>
 
 Copy each token whole. A token can end with `.`, and a truncated token fails with `InvalidAuthToken`. See [Credentials](../getting-started/credentials.md).
 
-In `app/build.gradle.kts`, read the file and turn the values into `BuildConfig` fields. From AGP 9, `BuildConfig` is off by default: turn it on with `buildConfig = true`, or `BuildConfig.AXEPTIO_TOKEN` does not compile. Debug builds get the staging token, release builds get the production token:
+In `app/build.gradle.kts`, read the file and turn the values into `BuildConfig` fields. From AGP 9, `BuildConfig` is off by default: turn it on with `buildConfig = true`, or `BuildConfig.AXEPTIO_TOKEN` does not compile. Debug builds get the staging token, and release builds get the production token:
 
 ```kotlin
 import java.util.Properties
@@ -171,20 +175,25 @@ val axeptioEnvironment = AxeptioEnvironment.Production
 
 Use your app's package instead of `com.example.app`.
 
-A shorter option is a check on `BuildConfig.DEBUG`, in the `initialize` block:
+A shorter option is a check on `BuildConfig.DEBUG`. Add the import to `MyApplication`, and replace the `environment` line of the `initialize` block:
 
 ```kotlin
+import io.axeptio.sdk.configuration.AxeptioEnvironment
+
+// in AxeptioSDK.initialize(this) { ... }
 environment = if (BuildConfig.DEBUG) AxeptioEnvironment.Staging else AxeptioEnvironment.Production
 ```
 
-With this option, the staging value is still compiled into the release build, but the release build does not use it.
+With this option, `AxeptioEnvironment.Staging` is still compiled into the release build, but the release build does not use it.
 
 ### Stop a release build without production values
 
-This step is optional. Add this to `app/build.gradle.kts` to fail `packageRelease` and `bundleRelease` when the production values are missing:
+This step is optional. Add this to `app/build.gradle.kts` to fail the `package…Release` and `bundle…Release` tasks of every release variant, product flavors included, when the production values are missing:
 
 ```kotlin
-tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+tasks.matching {
+    it.name.endsWith("Release") && (it.name.startsWith("package") || it.name.startsWith("bundle"))
+}.configureEach {
     val projectId = localValue("axeptio.projectId")
     val token = localValue("axeptio.token.production")
     doFirst {
