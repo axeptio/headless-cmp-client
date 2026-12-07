@@ -251,7 +251,7 @@ The SDK does not retry a failed configuration fetch on its own. Read the error t
 
 For a `Network` error:
 
-1. Wait until the device has a network connection.
+1. Wait until the device has a validated network connection (`NET_CAPABILITY_VALIDATED`). `NET_CAPABILITY_INTERNET` alone is also true on a captive-portal Wi-Fi.
 2. Wait for the backoff delay. We recommend at most 3 attempts, after 2 s, 4 s and 8 s.
 3. Call `shutdown()`, then `initialize()`. A second `initialize()` without `shutdown()` throws `SdkAlreadyInitializedException`.
 4. When the status becomes `Ready`, reset the attempt counter.
@@ -275,6 +275,8 @@ import io.axeptio.sdk.model.ConsentStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -297,8 +299,8 @@ class AxeptioStarter(private val app: Application) {
                 retryIfAllowed()
             }
         })
-        scope.launch {
-            AxeptioSDK.consentStatusFlow.collect { status ->
+        AxeptioSDK.consentStatusFlow
+            .onEach { status ->
                 when (status) {
                     is ConsentStatus.Ready -> {
                         attempts = 0
@@ -310,7 +312,7 @@ class AxeptioStarter(private val app: Application) {
                     else -> Unit
                 }
             }
-        }
+            .launchIn(scope)
         initializeSdk()
     }
 
@@ -322,7 +324,7 @@ class AxeptioStarter(private val app: Application) {
         val wait = backoffMs[attempts]
         attempts++
         retryJob = scope.launch {
-            awaitNetwork()
+            awaitValidatedNetwork()
             delay(wait)
             AxeptioSDK.shutdown()
             initializeSdk()
@@ -337,21 +339,26 @@ class AxeptioStarter(private val app: Application) {
         }
     }
 
-    private suspend fun awaitNetwork() {
+    // Waits until the default network is validated: the system reached the internet through it.
+    private suspend fun awaitValidatedNetwork() {
         val cm = app.getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        if (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) return
-        suspendCancellableCoroutine { cont ->
+        if (cm.getNetworkCapabilities(cm.activeNetwork).isValidated()) return
+        suspendCancellableCoroutine<Unit> { cont ->
             val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    runCatching { cm.unregisterNetworkCallback(this) }
-                    if (cont.isActive) cont.resume(Unit)
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    if (caps.isValidated() && cont.isActive) {
+                        runCatching { cm.unregisterNetworkCallback(this) }
+                        cont.resume(Unit)
+                    }
                 }
             }
             cm.registerDefaultNetworkCallback(callback)
             cont.invokeOnCancellation { runCatching { cm.unregisterNetworkCallback(callback) } }
         }
     }
+
+    private fun NetworkCapabilities?.isValidated() =
+        this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 }
 ```
 
