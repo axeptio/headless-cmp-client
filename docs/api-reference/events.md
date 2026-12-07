@@ -51,8 +51,6 @@ Optional fields: `deployment` (configuration deployment date, ISO 8601), `geoloc
 
 **Gateway repairs (headless only, mobile API 0.28.0 and later):**
 
-On 0.27.0, none of these apply: the events backend rejects a string `referrer`, an event with missing fields returns `validation_error`, and `app:open` is forwarded as sent. Check the version with `GET /mobile/changelog`.
-
 - A string `referrer` becomes `{"host": "..."}`. A value without a host becomes `null`.
 - An event missing any of `token`, `domain`, `config`, `preferences`, `userAgent`, `pathname`, `referrer` or `source` takes the missing values from the first `cookies:loaded` event in the same batch. Fields you send are never overwritten. A batch with no `cookies:loaded` is not repaired and returns `validation_error`.
 - `app:open` is forwarded as `pageview`, so analytics counts it as a page view.
@@ -128,7 +126,7 @@ X-Api-Changelog: /mobile/changelog
 
 ### Example: a batch where every event is dropped
 
-If the project has `serverEvents` enabled, client copies of server-emitted events are dropped. A batch made only of them returns `200` without forwarding anything. Send a `cookies:open` batch to a project with `serverEvents` enabled to see it. On a project without `serverEvents`, the same batch is forwarded and returns the usual shape. Dropping a client `cookies:open` needs mobile API 0.28.0. On 0.27.0, it is forwarded.
+If the project has `serverEvents` enabled, client copies of server-emitted events are dropped. A batch made only of them returns `200` without forwarding anything. Send a `cookies:open` batch to a project with `serverEvents` enabled to see it. On a project without `serverEvents`, the same batch is forwarded and returns the usual shape. Dropping a client `cookies:open` needs mobile API 0.28.0.
 
 ```bash
 curl -i -X POST "https://staging-api.axeptio.tech/mobile/analytics/evts" \
@@ -194,8 +192,8 @@ The iOS and Android SDKs send the types below. The headless endpoint does not ac
 
 | Type                                       | Sent by         | Available from          |
 | ------------------------------------------ | --------------- | ----------------------- |
-| `cookies:consent:auto-accept`              | iOS and Android | SDK release after 1.4.1 |
-| `cookies:expiration:change`                | iOS and Android | SDK release after 1.4.1 |
+| `cookies:consent:auto-accept`              | iOS and Android | 1.5.0                   |
+| `cookies:expiration:change`                | iOS and Android | 1.5.0                   |
 | `cookies:googleconsenttypes:toggle:on`     | iOS and Android | 1.4.1                   |
 | `cookies:googleconsenttypes:toggle:off`    | iOS and Android | 1.4.1                   |
 | `cookies:googleconsenttypes:toggleall:on`  | iOS and Android | 1.4.1                   |
@@ -216,7 +214,7 @@ Headless apps (`X-Mobile-Platform: headless`):
 
 OS detection is controlled by the project flag `headlessOsDetection`, on by default. When Axeptio turns it off, step 2 always applies. `sdk-headless` is never forwarded.
 
-The `userAgent` inference and step 2 need mobile API 0.28.0. On 0.27.0, send `X-Device-OS` on every headless batch.
+The `userAgent` inference and step 2 need mobile API 0.28.0.
 
 Native SDKs (`X-Mobile-Platform: ios` or `android`): `sdk-app-native-{ios|android}-{brands|tcf}`, using the flow type of the configuration in `config.identifier`. If that configuration is not in the gateway cache, `source` is forwarded as sent.
 
@@ -351,7 +349,7 @@ When `serverEvents` is on:
 
 - A client `cookies:loaded` is dropped when the gateway emitted one for the same token and configuration in the last 30 minutes. Otherwise it is forwarded.
 - Client `cookies:consent:accept`, `reject` and `partial` are dropped, along with the legacy `consent_accepted`, `consent_rejected` and `consent_partial`. TCF outcomes are dropped only when `serverEventsTcf` is also on.
-- From mobile API 0.28.0, a headless client `cookies:open` is always dropped when `serverEvents` is on. On 0.27.0, it is forwarded. Native SDK `cookies:open` is always forwarded.
+- From mobile API 0.28.0, a headless client `cookies:open` is always dropped when `serverEvents` is on. Native SDK `cookies:open` is always forwarded.
 
 The gateway emits the events in the table above on the requests shown. Client copies that duplicate a server-emitted event are dropped, as listed.
 

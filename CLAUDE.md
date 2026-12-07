@@ -32,6 +32,7 @@ The clients interact with the Axeptio mobile API:
 ```text
 headless-cmp-client/
 ├── docs/
+│   ├── compatibility.md         # Guide ↔ SDK/API versions, how to bump the guide
 │   ├── api-reference/
 │   │   ├── overview.md          # Full endpoint catalog, rate limits, error codes
 │   │   ├── events.md            # Analytics events contract, server-emitted events

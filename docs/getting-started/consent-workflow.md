@@ -29,7 +29,7 @@ curl "https://staging-api.axeptio.tech/mobile/client/<PROJECT_ID>/consents/<CONS
 | `200`  | Body is only `{"accept": false}`: no consent yet                                                    | Show the screens                                                                                 |
 | `404`  | No consent yet for this token and configuration                                                     | Show the screens. Treat it like `{"accept": false}`                                              |
 | `400`  | `service` or `identifier` is missing                                                                | Fix the request. Both parameters are required                                                    |
-| `403`  | The project ID is not the bearer token's project. Mobile API 0.28.0 and later; 0.27.0 answers `200` | Keep the cache, and check the project ID and token with Axeptio                                  |
+| `403`  | The project ID is not the bearer token's project. Mobile API 0.28.0 and later                       | Keep the cache, and check the project ID and token with Axeptio                                  |
 | `401`  | The bearer token is missing, malformed or revoked                                                   | Keep the cache, and check the token with Axeptio                                                 |
 | `429`  | Rate limit reached                                                                                  | Keep the cache, and retry after `Retry-After`                                                    |
 
@@ -123,7 +123,7 @@ Run these requests against `staging-api.axeptio.tech` with a fresh token. Expect
 3. `GET /mobile/client/<PROJECT_ID>/consents/<NEW_TOKEN>?service=cookies&identifier=<CONFIG_ID>`: expect `200` with `{"accept": false}` (no consent yet).
 4. `POST /mobile/consents/<PROJECT_ID>/cookies/<CONFIG_ID>`: expect `200`.
 5. `GET /mobile/client/<PROJECT_ID>/consents/<CONSENT_TOKEN>?service=cookies&identifier=<CONFIG_ID>`: expect `200`.
-6. `GET /mobile/client/<OTHER_PROJECT_ID>/consents/<CONSENT_TOKEN>?service=cookies&identifier=<CONFIG_ID>`: expect `403` with `error: "forbidden"` on mobile API 0.28.0. 0.27.0 answers `200`.
+6. `GET /mobile/client/<OTHER_PROJECT_ID>/consents/<CONSENT_TOKEN>?service=cookies&identifier=<CONFIG_ID>`: expect `403` with `error: "forbidden"` on mobile API 0.28.0.
 
 Replace the placeholders with your values. Use `<NEW_TOKEN>` from `GET /mobile/token`, and reuse that token for the POST and the read-back.
 

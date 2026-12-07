@@ -10,10 +10,10 @@ If you want to draw your own screens and call the API yourself, see [Native app 
 
 This guide covers:
 
-| Component  | Version                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| iOS SDK    | 1.4.1. Events marked "SDK release after 1.4.1" need the next release                                                      |
-| Mobile API | 0.28.0. Production runs 0.27.0 until 0.28.0 ships: check `GET /mobile/changelog`. Server-side events need 0.27.0 or later |
+| Component  | Version                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| iOS SDK    | 1.5.0 or later. Current version: see [Compatibility](../compatibility.md). Events marked "since 1.5.0" need 1.5.0 |
+| Mobile API | 0.28.0 or later. Current version: see [Compatibility](../compatibility.md)                                        |
 
 ## Requirements
 
@@ -109,7 +109,7 @@ Axeptio.shared.presentConsentFlow(from: someViewController, for: .all)
 
 The flow moves through its steps and closes itself when the user finishes.
 
-From the SDK release after 1.4.1:
+From SDK 1.5.0:
 
 - To reopen only the cookie choices, for example from a privacy settings button, pass `.cookieOnly`. It never shows the ATT or permission steps, and saves the choice even while ATT is not answered. If you `switch` over `RootEntryPointType`, add `@unknown default` so new cases don't break your build.
 - `.all` and `.cookieAndAttOnly` show the ATT pre-screen only while the ATT status is not determined. Once the user has answered, reopening skips it.
@@ -163,12 +163,12 @@ The SDK sends analytics events for you. The events are the same as those of the 
 | `cookies:loaded`                                  | After each `app:open`, with session metadata       |
 | `cookies:open`, `cookies:close`                   | The consent flow is shown or closed                |
 | `cookies:consent:accept`, `reject`, `partial`     | The user confirms a choice                         |
-| `cookies:consent:auto-accept`                     | A consent is saved automatically (SDK after 1.4.1) |
+| `cookies:consent:auto-accept`                     | A consent is saved automatically (since 1.5.0)     |
 | `cookies:vendors:toggle:on` / `off`               | One vendor switch changes                          |
 | `cookies:vendors:toggleall:on` / `off`            | The master switch changes                          |
 | `cookies:googleconsenttypes:toggle:on` / `off`    | One Google Consent Mode switch changes             |
 | `cookies:googleconsenttypes:toggleall:on` / `off` | The Google Consent Mode master switch changes      |
-| `cookies:expiration:change`                       | The consent lifetime changes (SDK after 1.4.1)     |
+| `cookies:expiration:change`                       | The consent lifetime changes (since 1.5.0)         |
 | `app:att:authorized`, `app:att:denied`            | The ATT answer is known                            |
 
 Every event carries the user token and describes the configuration in use. The SDK also reads the visitor's country and subdivision for location-based configurations.
