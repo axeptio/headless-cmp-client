@@ -18,5 +18,6 @@ Each iOS SDK, Android SDK or mobile API release bumps the guide in the same rele
 1. Update the guide pages for the new behaviour. State a minimum version where it matters, such as "since 1.5.0". Do not write which version production runs today.
 2. Run `scripts/check-doc-versions.sh`. CI runs it on every pull request to `develop` and to `master`.
 3. Merge the pull request into `develop`, then open the release pull request from `develop` to `master`.
-4. After the release pull request is merged, add a row to the table above with its merge commit's short SHA as the guide ref. Use the merge commit on `master`, never a commit on `develop`. The script fails if a ref in the table does not exist.
-5. Pin axeptio-skills to that commit (`guide_commit` in its `checks.json`).
+4. After the release pull request is merged, open a `hotfix/<name>` pull request into `master` that adds a row to the table above, with the release merge commit's short SHA as the guide ref. Use the merge commit on `master`, never a commit on `develop`. The script fails if a ref in the table does not exist.
+5. After the hotfix is merged, open a pull request from `master` into `develop` and merge it with a merge commit, so `develop` has the new row.
+6. Pin axeptio-skills to the release merge commit (`guide_commit` in its `checks.json`).
