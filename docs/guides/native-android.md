@@ -184,14 +184,16 @@ import io.axeptio.sdk.configuration.AxeptioEnvironment
 environment = if (BuildConfig.DEBUG) AxeptioEnvironment.Staging else AxeptioEnvironment.Production
 ```
 
-With this option, the staging value is still compiled into the release build, but the release build does not use it.
+With this option, `AxeptioEnvironment.Staging` is still compiled into the release build, but the release build does not use it.
 
 ### Stop a release build without production values
 
-This step is optional. Add this to `app/build.gradle.kts` to fail `packageRelease` and `bundleRelease` when the production values are missing:
+This step is optional. Add this to `app/build.gradle.kts` to fail the `package…Release` and `bundle…Release` tasks of every release variant, product flavors included, when the production values are missing:
 
 ```kotlin
-tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+tasks.matching {
+    it.name.endsWith("Release") && (it.name.startsWith("package") || it.name.startsWith("bundle"))
+}.configureEach {
     val projectId = localValue("axeptio.projectId")
     val token = localValue("axeptio.token.production")
     doFirst {
