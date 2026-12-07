@@ -8,7 +8,9 @@
 #   1. a page under docs/ says "Production runs" or "SDK release after";
 #   2. a page under docs/ names 1.4.1 or 0.27.0, outside docs/compatibility.md and the
 #      1.4.1 "Available from" rows of docs/api-reference/events.md;
-#   3. docs/compatibility.md is missing, or a guide's version table does not link to it.
+#   3. docs/compatibility.md is missing, or a guide's version table does not link to it;
+#   4. a row of the compatibility table names a guide ref (tag vX.Y.Z or commit SHA) that
+#      does not exist in this repository. Needs full history and tags (fetch-depth: 0).
 #
 # Usage: scripts/check-doc-versions.sh [repo root]   (default: the repo holding this script)
 set -u
@@ -47,6 +49,21 @@ for guide in native-ios native-android headless-native-app headless-other; do
     fail "docs/guides/$guide.md does not link to ../compatibility.md"
   fi
 done
+
+# 4. Every guide ref in the compatibility table exists: a tag, or a commit.
+if [ -f docs/compatibility.md ]; then
+  missing=""
+  refs=$(sed -nE 's/^\| *`?(v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{7,40})`? *\|.*/\1/p' docs/compatibility.md)
+  for ref in $refs; do
+    case "$ref" in
+      v*) git rev-parse --verify --quiet "refs/tags/$ref" >/dev/null || missing="$missing$ref (no such tag)"$'\n' ;;
+      *) git cat-file -e "$ref^{commit}" 2>/dev/null || missing="$missing$ref (no such commit)"$'\n' ;;
+    esac
+  done
+  if [ -n "$missing" ]; then
+    fail 'docs/compatibility.md names a guide ref that does not exist:' "${missing%$'\n'}"
+  fi
+fi
 
 if [ "$failures" -gt 0 ]; then
   printf '\n%d check(s) failed. Put current versions in docs/compatibility.md only.\n' "$failures"
