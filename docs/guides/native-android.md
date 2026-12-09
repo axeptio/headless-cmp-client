@@ -234,18 +234,160 @@ class MainActivity : ComponentActivity() {
 }
 ```
 
-| Status              | Meaning                                              | What to do                             |
-| ------------------- | ---------------------------------------------------- | -------------------------------------- |
-| `Ready(true)`       | Consent is needed: none yet, expired, or asked again | Call `showConsentFlow()`               |
-| `Ready(false)`      | Consent is current                                   | Nothing                                |
-| `ConfigFetchFailed` | Configuration could not be fetched, none cached      | Call `shutdown()`, then `initialize()` |
-| `NotInitialized`    | `initialize()` has not run, or `shutdown()` did      | Initialise the SDK                     |
+| Status              | Meaning                                              | What to do                                                                                              |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Ready(true)`       | Consent is needed: none yet, expired, or asked again | Call `showConsentFlow()`                                                                                |
+| `Ready(false)`      | Consent is current                                   | Nothing                                                                                                 |
+| `ConfigFetchFailed` | Configuration could not be fetched, none cached      | Retry only after a `Network` error. See [Retry after ConfigFetchFailed](#retry-after-configfetchfailed) |
+| `NotInitialized`    | `initialize()` has not run, or `shutdown()` did      | Initialise the SDK                                                                                      |
 
 Follow [Consent workflow](../getting-started/consent-workflow.md) for when to show the flow, and [Screens](../ui/screens.md) and [Accessibility](../ui/accessibility.md) for the screen content.
 
 From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered.
 
 Call the `show*` methods only after `initialize()`. Calling one earlier throws `SdkNotInitializedException`.
+
+### Retry after ConfigFetchFailed
+
+The SDK does not retry a failed configuration fetch on its own. Read the error that `onError` received for that fetch, then follow this policy:
+
+| Error in `onError`                      | Retry?                                       | Why                                                        |
+| --------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
+| `AxeptioError.Network`                  | Yes, once the device is online, with backoff | The next fetch can succeed                                 |
+| `AxeptioError.InvalidAuthToken`         | Never                                        | The backend rejected the token (HTTP 401). It fails again. |
+| `AxeptioError.ConfigurationUnavailable` | Never                                        | The project has no configuration. It fails again.          |
+| Any other error                         | Never                                        | Report it. Do not loop on it.                              |
+
+For a `Network` error:
+
+1. Wait until the device has a validated network connection (`NET_CAPABILITY_VALIDATED`). `NET_CAPABILITY_INTERNET` alone is also true on a captive-portal Wi-Fi.
+2. Wait for the backoff delay. We recommend at most 3 attempts, after 2 s, 4 s and 8 s.
+3. Call `shutdown()`, wait until your collector sees `NotInitialized`, then call `initialize()`. Otherwise `consentStatusFlow`, which skips repeated values, can drop the next `ConfigFetchFailed`. A second `initialize()` without `shutdown()` throws `SdkAlreadyInitializedException`.
+4. When the status becomes `Ready`, reset the attempt counter.
+5. After the last attempt, stop. Try again at the next app start, or when the user opens your privacy settings.
+
+The number of attempts and the delays are a recommendation, not an SDK limit. Never retry inside the `collect` block without a counter: on a bad token, that loops forever.
+
+`onError` and `ConfigFetchFailed` can arrive in either order, so decide only when you have both. A `Network` error with a cached configuration also reaches `onError`, but the status is then `Ready` and needs no retry.
+
+This class runs the policy from your `Application`. Waiting for a network connection needs the `ACCESS_NETWORK_STATE` permission in `AndroidManifest.xml`. The SDK does not declare it.
+
+```kotlin
+package com.example.app
+
+import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import io.axeptio.sdk.AxeptioEventListener
+import io.axeptio.sdk.AxeptioSDK
+import io.axeptio.sdk.configuration.AxeptioService
+import io.axeptio.sdk.model.AxeptioError
+import io.axeptio.sdk.model.ConsentStatus
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+
+class AxeptioStarter(private val app: Application) {
+    private val scope = MainScope()           // onError and the collector both run on the main thread
+    private val maxAttempts = 3               // recommendation, not an SDK limit
+    private val backoffMs = listOf(2_000L, 4_000L, 8_000L)
+
+    private var attempts = 0
+    private var lastError: AxeptioError? = null
+    private var fetchFailed = false
+    private var retryJob: Job? = null
+    private val seen = MutableStateFlow<ConsentStatus?>(null)  // the last status the collector saw
+
+    fun start() {
+        // Before initialize(), to hear about the first fetch too.
+        AxeptioSDK.setEventListener(object : AxeptioEventListener {
+            override fun onError(error: AxeptioError) {
+                if (lastError == null) lastError = error  // the first error of this load
+                retryIfAllowed()
+            }
+        })
+        scope.launch {
+            while (true) {
+                AxeptioSDK.consentStatusFlow.collect { status ->
+                    seen.value = status
+                    when (status) {
+                        is ConsentStatus.Ready -> attempts = 0
+                        ConsentStatus.ConfigFetchFailed -> {
+                            fetchFailed = true
+                            retryIfAllowed()
+                        }
+                        else -> Unit
+                    }
+                }
+                delay(1_000)  // the flow ends after a status read error (AxeptioError.Internal): collect it again
+            }
+        }
+        initializeSdk()
+    }
+
+    private fun retryIfAllowed() {
+        val error = lastError ?: return
+        if (!fetchFailed || retryJob?.isActive == true) return
+        if (error !is AxeptioError.Network) return  // InvalidAuthToken, ConfigurationUnavailable: fix the setup
+        if (attempts >= maxAttempts) return          // give up until the next app start
+        val wait = backoffMs[attempts]
+        attempts++
+        retryJob = scope.launch {
+            awaitValidatedNetwork()
+            delay(wait)
+            seen.value = null
+            AxeptioSDK.shutdown()
+            // Wait until the collector sees the shutdown: the next ConfigFetchFailed is then a change,
+            // which the flow can't skip as a repeat.
+            seen.first { it == ConsentStatus.NotInitialized }
+            initializeSdk()
+        }
+    }
+
+    private fun initializeSdk() {
+        lastError = null      // the SDK drops the previous instance's events after shutdown()
+        fetchFailed = false   // safe: the collector saw NotInitialized, so this load's ConfigFetchFailed arrives
+        AxeptioSDK.initialize(app) {
+            // The same settings as in Initialise.
+            projectId = BuildConfig.AXEPTIO_PROJECT_ID
+            appVersion = BuildConfig.VERSION_NAME
+            token = BuildConfig.AXEPTIO_TOKEN
+            targetService = AxeptioService.Brands  // or AxeptioService.Publisher for IAB TCF
+            environment = axeptioEnvironment       // from src/debug or src/release
+            // configId = BuildConfig.AXEPTIO_CONFIG_ID  // optional, pins one configuration
+        }
+    }
+
+    // Waits until the default network is validated: the system reached the internet through it.
+    private suspend fun awaitValidatedNetwork() {
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        if (cm.getNetworkCapabilities(cm.activeNetwork).isValidated()) return
+        suspendCancellableCoroutine<Unit> { cont ->
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    if (caps.isValidated() && cont.isActive) {
+                        runCatching { cm.unregisterNetworkCallback(this) }
+                        cont.resume(Unit)
+                    }
+                }
+            }
+            cm.registerDefaultNetworkCallback(callback)
+            cont.invokeOnCancellation { runCatching { cm.unregisterNetworkCallback(callback) } }
+        }
+    }
+
+    private fun NetworkCapabilities?.isValidated() =
+        this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+}
+```
+
+Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `!is AxeptioError.Network` check above leaves them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too. If reading the status fails, `onError` receives `AxeptioError.Internal`, and `consentStatusFlow` emits `NotInitialized` and ends. The `while` loop above then collects it again.
 
 ## Read and share consent
 
@@ -360,14 +502,14 @@ The SDK's [README](https://github.com/axeptio/native-android-sdk/blob/master/REA
 
 ## Troubleshooting
 
-| Symptom                                | Likely cause                             | What to do                                                                    |
-| -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
-| `SdkNotInitializedException`           | A `show*` method ran before `initialize` | Initialise in `Application.onCreate()`.                                       |
-| `SdkAlreadyInitializedException`       | `initialize` ran twice                   | Call `shutdown()` first, then `initialize()`.                                 |
-| Build fails with a Kotlin or JDK error | Toolchain older than the SDK needs       | Use Kotlin 2.2 or later, JDK 21, and `compileSdk 36` or later.                |
-| `ConfigFetchFailed`                    | Network error, or bad bearer token       | Read the error in `onError`. Call `shutdown()`, then `initialize()` to retry. |
-| Consent flow shows in English only     | App strips locales at build time         | Keep the locales you need in `resourceConfigurations` or `localeFilters`.     |
-| Calls fail on the staging host         | Project not set up on staging            | Ask Axeptio to enable the project on staging.                                 |
-| `InvalidAuthToken`                     | Token truncated, or wrong environment    | Copy the whole token, with any final `.`. Use the token of that environment.  |
+| Symptom                                | Likely cause                             | What to do                                                                                                                            |
+| -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `SdkNotInitializedException`           | A `show*` method ran before `initialize` | Initialise in `Application.onCreate()`.                                                                                               |
+| `SdkAlreadyInitializedException`       | `initialize` ran twice                   | Call `shutdown()` first, then `initialize()`.                                                                                         |
+| Build fails with a Kotlin or JDK error | Toolchain older than the SDK needs       | Use Kotlin 2.2 or later, JDK 21, and `compileSdk 36` or later.                                                                        |
+| `ConfigFetchFailed`                    | Network error, or bad bearer token       | Read the error in `onError`. Retry only after a `Network` error: see [Retry after ConfigFetchFailed](#retry-after-configfetchfailed). |
+| Consent flow shows in English only     | App strips locales at build time         | Keep the locales you need in `resourceConfigurations` or `localeFilters`.                                                             |
+| Calls fail on the staging host         | Project not set up on staging            | Ask Axeptio to enable the project on staging.                                                                                         |
+| `InvalidAuthToken`                     | Token truncated, or wrong environment    | Copy the whole token, with any final `.`. Use the token of that environment.                                                          |
 
 For the API behind the SDK, see the [API overview](../api-reference/overview.md).
