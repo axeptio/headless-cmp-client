@@ -26,7 +26,7 @@ To get your projectId:
    - In the **Integration** tab: click it and copy the Project ID field
 4. With your projectId, open a support ticket to request your API token. Click **Support** in the admin panel (requires being logged in with cookies allowed), which redirects to [support.axeptio.eu](https://support.axeptio.eu/en/) where you can use the chat to make your request
 
-For internal Axeptio projects, contact the engineering team instead.
+Bearer tokens come only from Axeptio Support. See [Credentials: how to get them](./credentials.md#how-to-get-them).
 
 Every endpoint that targets a specific project requires this value in the URL path:
 

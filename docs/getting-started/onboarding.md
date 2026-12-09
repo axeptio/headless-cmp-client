@@ -54,7 +54,7 @@ Keep the token out of logs and out of URLs. It is revocable, and it counts again
 Choose one approach before you write the configuration logic. Prefer resolution by location and language.
 
 - **By location and language (recommended):** call `GET /mobile/geolocation/{projectId}?language=<device language>`. It returns the user's regulation and the matching `configId`. The native SDKs do this when you set no `configId`: `targetService = AxeptioService.Brands` on Android, `.flowType(.brands)` on iOS.
-- **Pinned:** call `GET /mobile/configurations/{projectId}` and use `defaultConfigId`, or the `identifier` of one configuration. Neither the location nor the device language is used. Use this only when every user sees the same consent flow.
+- **Pinned:** call `GET /mobile/configurations/{projectId}` and use `defaultConfigId`, or the `identifier` of one configuration. The API does not resolve by location or language: your app picks the configuration, for example the one whose `language` matches the device. See [Languages](./consent-workflow.md#languages). Use this when the location does not change the consent flow.
 
 Details: [Fetch project configuration](../api-reference/overview.md#fetch-project-configuration), [Geolocation](../api-reference/geolocation.md).
 
