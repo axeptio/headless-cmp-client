@@ -262,7 +262,7 @@ For a `Network` error:
 
 1. Wait until the device has a validated network connection (`NET_CAPABILITY_VALIDATED`). `NET_CAPABILITY_INTERNET` alone is also true on a captive-portal Wi-Fi.
 2. Wait for the backoff delay. We recommend at most 3 attempts, after 2 s, 4 s and 8 s.
-3. Call `shutdown()`, then `initialize()`. A second `initialize()` without `shutdown()` throws `SdkAlreadyInitializedException`.
+3. Call `shutdown()`, wait until your collector sees `NotInitialized`, then call `initialize()`. Otherwise `consentStatusFlow`, which skips repeated values, can drop the next `ConfigFetchFailed`. A second `initialize()` without `shutdown()` throws `SdkAlreadyInitializedException`.
 4. When the status becomes `Ready`, reset the attempt counter.
 5. After the last attempt, stop. Try again at the next app start, or when the user opens your privacy settings.
 
@@ -287,8 +287,8 @@ import io.axeptio.sdk.model.ConsentStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -302,6 +302,7 @@ class AxeptioStarter(private val app: Application) {
     private var lastError: AxeptioError? = null
     private var fetchFailed = false
     private var retryJob: Job? = null
+    private val seen = MutableStateFlow<ConsentStatus?>(null)  // the last status the collector saw
 
     fun start() {
         // Before initialize(), to hear about the first fetch too.
@@ -311,21 +312,22 @@ class AxeptioStarter(private val app: Application) {
                 retryIfAllowed()
             }
         })
-        AxeptioSDK.consentStatusFlow
-            .onEach { status ->
-                when (status) {
-                    is ConsentStatus.Ready -> {
-                        attempts = 0
-                        fetchFailed = false
+        scope.launch {
+            while (true) {
+                AxeptioSDK.consentStatusFlow.collect { status ->
+                    seen.value = status
+                    when (status) {
+                        is ConsentStatus.Ready -> attempts = 0
+                        ConsentStatus.ConfigFetchFailed -> {
+                            fetchFailed = true
+                            retryIfAllowed()
+                        }
+                        else -> Unit
                     }
-                    ConsentStatus.ConfigFetchFailed -> {
-                        fetchFailed = true
-                        retryIfAllowed()
-                    }
-                    else -> Unit
                 }
+                delay(1_000)  // the flow ends after a status read error (AxeptioError.Internal): collect it again
             }
-            .launchIn(scope)
+        }
         initializeSdk()
     }
 
@@ -339,13 +341,18 @@ class AxeptioStarter(private val app: Application) {
         retryJob = scope.launch {
             awaitValidatedNetwork()
             delay(wait)
+            seen.value = null
             AxeptioSDK.shutdown()
+            // Wait until the collector sees the shutdown: the next ConfigFetchFailed is then a change,
+            // which the flow can't skip as a repeat.
+            seen.first { it == ConsentStatus.NotInitialized }
             initializeSdk()
         }
     }
 
     private fun initializeSdk() {
-        lastError = null
+        lastError = null      // the SDK drops the previous instance's events after shutdown()
+        fetchFailed = false   // safe: the collector saw NotInitialized, so this load's ConfigFetchFailed arrives
         AxeptioSDK.initialize(app) {
             // The same settings as in Initialise.
             projectId = BuildConfig.AXEPTIO_PROJECT_ID
@@ -380,7 +387,7 @@ class AxeptioStarter(private val app: Application) {
 }
 ```
 
-Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `!is AxeptioError.Network` check above leaves them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too. If reading the status fails, `onError` receives `AxeptioError.Internal`, and `consentStatusFlow` emits `NotInitialized` and ends: collect it again.
+Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `!is AxeptioError.Network` check above leaves them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too. If reading the status fails, `onError` receives `AxeptioError.Internal`, and `consentStatusFlow` emits `NotInitialized` and ends. The `while` loop above then collects it again.
 
 ## Read and share consent
 
