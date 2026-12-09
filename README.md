@@ -124,6 +124,7 @@ const consent = await fetch(
 
 | Section                                                             | Description                                                                                    |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [Q&A](./docs/faq.md)                                                | Short answers to recurring SDK App questions, each linked to the guide                         |
 | [Onboarding](./docs/getting-started/onboarding.md)                  | From project provisioning to production go-live                                                |
 | [Quick Start](./docs/getting-started/quick-start.md)                | 5-minute setup guide                                                                           |
 | [Consent workflow](./docs/getting-started/consent-workflow.md)      | Resolve configuration, read stored consent, submit, share with web views                       |
