@@ -273,6 +273,8 @@ The number of attempts and the delays are a recommendation, not an SDK limit. Ne
 This class runs the policy from your `Application`. Waiting for a network connection needs the `ACCESS_NETWORK_STATE` permission in `AndroidManifest.xml`. The SDK does not declare it.
 
 ```kotlin
+package com.example.app
+
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
@@ -314,6 +316,7 @@ class AxeptioStarter(private val app: Application) {
                 when (status) {
                     is ConsentStatus.Ready -> {
                         attempts = 0
+                        fetchFailed = false
                     }
                     ConsentStatus.ConfigFetchFailed -> {
                         fetchFailed = true
@@ -343,7 +346,6 @@ class AxeptioStarter(private val app: Application) {
 
     private fun initializeSdk() {
         lastError = null
-        fetchFailed = false
         AxeptioSDK.initialize(app) {
             // The same settings as in Initialise.
             projectId = BuildConfig.AXEPTIO_PROJECT_ID
@@ -378,7 +380,7 @@ class AxeptioStarter(private val app: Application) {
 }
 ```
 
-Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `!is AxeptioError.Network` check above leaves them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too.
+Call `AxeptioStarter(this).start()` in `Application.onCreate()`, in place of the `initialize()` call of [Initialise](#initialise). `AxeptioError.Network` covers `NetworkFailure.Connectivity`, `Server(statusCode)` and `InvalidResponse`. Other `AxeptioError` cases may come in minor releases. The `!is AxeptioError.Network` check above leaves them out of the retry. `setEventListener()` replaces the previous listener, so put the callbacks of [Events](#events) in this listener too. If reading the status fails, `onError` receives `AxeptioError.Internal`, and `consentStatusFlow` emits `NotInitialized` and ends: collect it again.
 
 ## Read and share consent
 
