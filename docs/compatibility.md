@@ -2,7 +2,7 @@
 
 This page is the only place in the guide that names the current SDK and API versions. Guide pages state minimum versions, such as "since 1.5.0", and link here for the current ones.
 
-The guide is read from `master`, which holds released content only. Each row names the guide ref that documents those versions: the release tag `vX.Y.Z`, placed on the release merge commit on `master`. To read the guide that matches the SDK or API version you run, open the repository at that tag, for example `https://github.com/axeptio/headless-cmp-client/tree/v0.1.0/docs`.
+The guide is read from `master`, which holds released content only. Each row names the guide ref that documents those versions. From `v0.2.0` on, the ref is the release tag `vX.Y.Z`, placed on the release merge commit on `master`. The `117ad2d` row predates this rule and names the `master` commit that released SDK 1.5.0 and API 0.28.0. To read the guide that matches the SDK or API version you run, open the repository at that ref, for example `https://github.com/axeptio/headless-cmp-client/tree/v0.1.0/docs`.
 
 | Guide ref | iOS SDK | Android SDK | Mobile API      |
 | --------- | ------- | ----------- | --------------- |
