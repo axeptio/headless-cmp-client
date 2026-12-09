@@ -6,18 +6,18 @@ Read [Integration lifecycle](./integration-lifecycle.md) for the endpoint-by-end
 
 ## Who does what
 
-Axeptio provisions your project and issues your credentials. You build the consent experience and go live.
+Axeptio provisions your project, and Axeptio Support issues your bearer tokens. You build the consent experience and go live.
 
 | Step                   | Axeptio                                                         | You                                                      |
 | ---------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
 | Provision the project  | Creates the project and enables headless access per environment | Confirm the project has a published cookie configuration |
-| Issue the bearer token | Issues one token per environment                                | Store it securely in your app config                     |
-| Choose configurations  | Sets the default configuration                                  | Pick a `configId`, pinned or by visitor location         |
+| Issue the bearer token | Axeptio Support issues one token per environment                | Store it securely in your app config                     |
+| Choose configurations  | Sets the default configuration                                  | Resolve by location and language, or pin a `configId`    |
 | Build the consent UI   | Nothing to build on your side                                   | Design and render every screen                           |
 | Test on staging        | Supports you when something fails                               | Check submit and read-back end to end                    |
 | Go live                | Enables production for your project                             | Switch the host and token to production                  |
 
-Ask Axeptio for your project ID and one bearer token per environment, sent through a secure channel.
+Your project ID is in the back office: see [Identifiers](./identifiers.md#projectid). Request one bearer token per environment from Axeptio Support. Tokens come from Support only: see [Credentials](./credentials.md#how-to-get-them).
 
 ## Hosts
 
@@ -51,14 +51,34 @@ Keep the token out of logs and out of URLs. It is revocable, and it counts again
 
 ## 2. Pick configurations
 
-Choose one approach before you write the configuration logic:
+Choose one approach before you write the configuration logic. Prefer resolution by location and language.
 
-- **Pinned:** call `GET /mobile/configurations/{projectId}` and use `defaultConfigId`. Use this when every visitor sees the same consent flow.
-- **By location:** call `GET /mobile/geolocation/{projectId}`. It returns the visitor's regulation and the matching `configId`. Use this for apps with users in several regions.
+- **By location and language (recommended):** call `GET /mobile/geolocation/{projectId}?language=<device language>`. It returns the user's regulation and the matching `configId`. The native SDKs do this when you set no `configId`: `targetService = AxeptioService.Brands` on Android, `.flowType(.brands)` on iOS.
+- **Pinned:** call `GET /mobile/configurations/{projectId}` and use `defaultConfigId`, or the `identifier` of one configuration. Neither the location nor the device language is used. Use this only when every user sees the same consent flow.
 
 Details: [Fetch project configuration](../api-reference/overview.md#fetch-project-configuration), [Geolocation](../api-reference/geolocation.md).
 
 Axeptio can set your project to require a specific configuration. While that is active, the geolocation call returns `409`. Agree on the approach with Axeptio before you ship.
+
+The API serves only the latest published configuration. You cannot pin a past revision: see [Configuration versions](./identifiers.md#configuration-versions).
+
+### Several regions or languages
+
+Do not pin one `configId` per region or language in your app. Let the API pick it:
+
+1. In the back office, create one configuration per region and language.
+2. Set a geolocation fallback configuration, for users that no configuration matches.
+3. In the app, pass the device language to the geolocation call, and use `resolvedConfig.configId`.
+
+The first match wins: subdivision, single country, country group, regulation, then the fallback. The language breaks ties. See [How a configuration is chosen](../api-reference/geolocation.md#authenticated-geolocation) and [Languages](./consent-workflow.md#languages).
+
+### iOS and Android apps
+
+The API cannot pick a configuration per operating system. The geolocation `platform` parameter accepts only `mobile` or `web`, and `GET /mobile/configurations/{projectId}` returns the same configurations for every `platform` value. So the iOS app and the Android app of a project resolve the same configuration.
+
+That configuration must list each platform's vendors: every vendor used on iOS or on Android, even one that runs on one platform only. A vendor missing from the configuration is not on the screens, so the user never consents to it: treat it as refused. When `askNewConsent` is on, adding a vendor later asks every user again, on both platforms. See [When to ask again](./consent-workflow.md#when-to-ask-again).
+
+Separate configurations per platform are possible only if each app pins its own `configId`. You then lose the resolution by location and language.
 
 ## 3. Plan for rate limits
 
@@ -97,7 +117,7 @@ Production submissions are real consent records, so use a test install for the f
 
 ## After go-live
 
-- Watch the changelog. `GET /mobile/changelog` lists API changes. Deprecations also come with `Deprecation` and `Sunset` response headers.
+- Watch for updates: native SDK releases on GitHub, and API changes in `GET /mobile/changelog`. See [Get notified of updates](../api-reference/changelog.md#get-notified-of-updates).
 - Back off on `429` and `5xx` responses, and queue consent submissions while offline. See [Consent workflow](./consent-workflow.md).
 
 ---

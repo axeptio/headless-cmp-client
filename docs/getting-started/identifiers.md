@@ -82,6 +82,14 @@ You can also include it in the optional `preferences.config` object when submitt
 GET /mobile/client/{projectId}/consents/{token}?identifier={configId}&service=cookies
 ```
 
+### Configuration versions
+
+The API serves only the latest published version of each configuration. You cannot request a past published revision, and a `configId` always points to the latest one. A change you publish in the back office reaches the API after a few minutes: the API keeps a copy of the configurations for up to 5 minutes.
+
+The `version` query parameter of `GET /mobile/configurations/{projectId}` is your app version, not a configuration version. The Android SDK sends it from `appVersion`, the iOS SDK from `version`.
+
+To choose between configurations, see [Pick configurations](./onboarding.md#2-pick-configurations).
+
 ## User token (consent token)
 
 A 16-character lowercase alphanumeric string that identifies a specific user's consent record. Generated server-side using `crypto.getRandomValues()` (base36 encoding).
