@@ -40,9 +40,10 @@ No TCF endpoint returns an `ETag` or `Last-Modified` header.
 | ------------------------------------------------------------------------- | --------------------- | ----------------------------------- |
 | `GET /mobile/tcf/gvl/status`                                              | `no-store`            | not sent                            |
 | `GET /mobile/tcf/configurations/…`                                        | `public, max-age=300` | `MISS`, then `HIT` on a repeat call |
-| `GET /mobile/tcf/standard-info/…`                                         | `public, max-age=300` | `MISS`                              |
+| `GET /mobile/tcf/standard-info/…`                                         | `public, max-age=300` | `MISS`, then `HIT` on a repeat call |
 | `GET /mobile/tcf/texts`                                                   | `public, max-age=300` | `MISS`, then `HIT` on a repeat call |
 | `GET /mobile/tcf/gvl/latest`, `/gvl/{version}`, `/gvl/latest/lang/{lang}` | `public, max-age=300` | not sent                            |
+| `GET /mobile/tcf/gvl/{version}/lang/{lang}`                               | `public, max-age=300` | not sent                            |
 | `GET /mobile/tcf/decode`                                                  | `public, max-age=300` | not sent                            |
 | `POST /mobile/tcf/encode`                                                 | not sent              | not sent                            |
 | `POST /mobile/consents/…`, `GET /mobile/client/…/consents/…`              | not sent              | not sent                            |
@@ -130,6 +131,7 @@ note below, long strings shortened):
   "configId": "6859079473219bcbb8435079",
   "lang": "en",
   "welcomingScreen": {
+    "topTitle": "Example top title",
     "title": "les Cookies !",
     "subtitle": null,
     "description": "On a attendu d'être sûrs que le contenu de ce site vous intéresse…",
@@ -156,7 +158,8 @@ note below, long strings shortened):
 
 The full response also carries `specialPurposes` (3), `features` (3) and `specialFeatures` (2),
 each keyed by id like `purposes` (11). With `lang=fr` the GVL labels come back in French.
-`welcomingScreen` is the configuration's own text and is not translated by `lang`.
+`welcomingScreen` is the configuration's own text and is not translated by `lang`. On a `brands`
+configuration it also carries `topTitle`, a string or `null`.
 
 This sample comes from a `brands` configuration, which still returns `200` with the GVL sections
 populated but `vendors`, `stacks` and `publisherRestrictions` empty.
@@ -247,8 +250,8 @@ This sample comes from a `brands` configuration, so `vendorCount` is `0` and `in
 > text with them filled in. When stacks are configured, `cards` starts with purpose 1 followed by
 > one `stack` card per stack (`id` like `stack-7`).
 
-**Responses:** `200` notice, `400` invalid `lang` or `context`, `401` unauthorized, `404`
-configuration not found
+**Responses:** `200` notice, `400` invalid `lang` or `context`, `401` unauthorized, `403` project
+not accessible with this token ("Access denied to this project"), `404` configuration not found
 
 ---
 
@@ -457,15 +460,17 @@ GET /mobile/tcf/gvl/latest/lang/{lang}
 GET /mobile/tcf/gvl/{version}/lang/{lang}
 ```
 
-The IAB GVL as published. You only need these if you render from the raw list rather than the
-[configuration projection](#configuration-projection).
+The IAB GVL, extended with the Axeptio custom vendors (ids `10000` and above). You only need these
+if you render from the raw list rather than the [configuration projection](#configuration-projection).
 
 **Headers:** `Authorization: Bearer YOUR_API_TOKEN`
 
 **Path parameters:**
 
 - `version`: A GVL `vendorListVersion`. **Only versions listed in `cachedVersions` from [GVL status](#gvl-status) can be served.**
-- `lang`: `lang` or `lang-region`, case-insensitive (`fr` and `FR` both work).
+- `lang`: a language IAB publishes a GVL translation for, as `lang` or `lang-region`,
+  case-insensitive (`fr`, `FR` and `pt-br` all work). A language IAB does not publish, such as
+  `fr-CA`, returns `404`.
 
 **Example:**
 
@@ -477,7 +482,8 @@ curl "https://headless-api.axeptio.tech/mobile/tcf/gvl/latest" \
 `/gvl/latest` and `/gvl/{version}` return the full list, about 977 KB for version 178:
 `gvlSpecificationVersion` (3), `vendorListVersion` (178), `tcfPolicyVersion` (5), `lastUpdated`,
 `purposes` (11), `specialPurposes` (3), `features` (3), `specialFeatures` (2), `standardTexts` (1),
-`stacks` (45), `dataCategories` (11) and `vendors` (1,562, of which 190 carry a `deletedDate`).
+`stacks` (45), `dataCategories` (11) and `vendors`. `vendors` is an object keyed by vendor id: 1,562
+entries for version 178, of which 343 are Axeptio custom vendors and 190 carry a `deletedDate`.
 One vendor entry, with `urls` trimmed to 1 of its 23 languages:
 
 ```json
@@ -535,25 +541,26 @@ One vendor entry, with `urls` trimmed to 1 of its 23 languages:
 It also carries `specialPurposes` (3), `features` (3), `specialFeatures` (2), `stacks` (45) and
 `dataCategories` (11). The `en` translation has no `standardTexts`.
 
-**Uncached versions and unsupported languages return `502`, not `404`.** The spec says a version
-or language the API does not hold returns `404 not_found`; live, `/gvl/150`, `/gvl/9999` and
-`/gvl/latest/lang/xx` all return:
+**A version or language the API does not hold returns `404 not_found`.**
 
-```json
-{
-  "error": "fetch_failed",
-  "message": "GVL fetch failed",
-  "timestamp": "2026-09-28T16:01:21.088Z"
-}
-```
+- A `version` not listed in `cachedVersions` from [GVL status](#gvl-status) returns
+  "GVL version not found".
+- A language IAB does not publish a translation for, such as `fr-CA`, returns "GVL translation not
+  available for this language".
 
-Treat that as "not available" rather than a transient failure worth retrying, and check
-[GVL status](#gvl-status) before asking for a specific version. Version-specific translations were
-not available either: `/gvl/177/lang/fr` returned `404 not_found` ("GVL translation not cached for
-this version+language") although version 177 is cached. Use `/gvl/latest/lang/{lang}`.
+Do not retry these: check [GVL status](#gvl-status) before asking for a specific version.
 
-**Responses:** `200` GVL, `400` version not a positive integer, `401` unauthorized, `404`
-translation not cached or malformed path, `502` version or language not held
+Translations are served for the latest version only. `/gvl/{version}/lang/{lang}` returns `200`
+when `version` is `latest.version` from [GVL status](#gvl-status), and `404 not_found` ("GVL
+translation not cached for this version+language") for an older cached version. Use
+`/gvl/latest/lang/{lang}`.
+
+`502 fetch_failed` ("GVL fetch failed") is left for other upstream failures. It is transient: retry
+it with backoff.
+
+**Responses:** `200` GVL, `400` version not a positive integer, `401` unauthorized, `404` version not
+cached, language not published, translation not cached for this version, or malformed path, `502`
+other upstream failure (retryable)
 
 ---
 
@@ -767,7 +774,7 @@ Every TCF endpoint returns errors as JSON:
 | Endpoint                      | Case                                          | Status | `error`               | `message`                                                                                   |
 | ----------------------------- | --------------------------------------------- | ------ | --------------------- | ------------------------------------------------------------------------------------------- |
 | Any                           | No Bearer token                               | `401`  | `unauthorized`        | Valid bearer token required                                                                 |
-| configurations                | `projectId` not accessible with this token    | `403`  | `forbidden`           | Access denied to this project                                                               |
+| configurations, standard-info | `projectId` not accessible with this token    | `403`  | `forbidden`           | Access denied to this project                                                               |
 | configurations, standard-info | Unknown `configId`                            | `404`  | `not_found`           | Configuration not found for this project                                                    |
 | configurations                | `configId` not 24-char hex                    | `404`  | `not_found`           | The requested endpoint was not found                                                        |
 | configurations                | Invalid `lang`                                | `400`  | `invalid_argument`    | Invalid lang query parameter — expected BCP47 lang or lang-region                           |
@@ -775,12 +782,16 @@ Every TCF endpoint returns errors as JSON:
 | texts                         | Invalid `lang`                                | `400`  | `invalid_argument`    | Invalid lang query parameter — expected BCP47 lang, lang-region, or lang-region-subdivision |
 | gvl                           | `version` is `0`                              | `400`  | `invalid_argument`    | Invalid GVL version (expected positive integer)                                             |
 | gvl                           | `version` not numeric, or bare `/gvl`         | `404`  | `not_found`           | The requested endpoint was not found                                                        |
-| gvl                           | Version not cached, or language not supported | `502`  | `fetch_failed`        | GVL fetch failed                                                                            |
-| gvl                           | `/gvl/{version}/lang/{lang}`                  | `404`  | `not_found`           | GVL translation not cached for this version+language                                        |
+| gvl                           | Version not in `cachedVersions`               | `404`  | `not_found`           | GVL version not found                                                                       |
+| gvl                           | Language IAB does not publish (e.g. `fr-CA`)  | `404`  | `not_found`           | GVL translation not available for this language                                             |
+| gvl                           | `/gvl/{version}/lang/{lang}`, older version   | `404`  | `not_found`           | GVL translation not cached for this version+language                                        |
+| gvl                           | Other upstream failure (retryable)            | `502`  | `fetch_failed`        | GVL fetch failed                                                                            |
 | encode                        | `vendorListVersion` missing                   | `400`  | `invalid_argument`    | vendorListVersion is required and must be a positive integer                                |
 | encode                        | `vendorListVersion` not cached                | `400`  | `unknown_gvl_version` | No cached GVL for the requested vendorListVersion                                           |
 | encode                        | `cmpId: 1`                                    | `400`  | `bad_format`          | Unable to encode the provided TCF model                                                     |
 | encode                        | Body not valid JSON                           | `400`  | `bad_format`          | Request body must be valid JSON                                                             |
+| encode                        | `vendorsDisclosed` not an array               | `400`  | `invalid_argument`    | vendorsDisclosed must be an array of integer ids                                            |
+| encode                        | `vendorsDisclosed` holds a non-integer id     | `400`  | `bad_format`          | vendorsDisclosed must contain only integer ids                                              |
 | encode                        | Not `POST`                                    | `405`  | `method_not_allowed`  | Only POST method is allowed                                                                 |
 | decode                        | `tc` missing                                  | `400`  | `invalid_argument`    | Missing required query parameter: tc                                                        |
 | decode, consent POST          | Not a valid TC string                         | `400`  | `bad_format`          | Invalid TCF consent string                                                                  |
