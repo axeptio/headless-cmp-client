@@ -60,16 +60,17 @@ curl "https://headless-api.axeptio.tech/mobile/changelog"
 
 **Entry fields:**
 
-| Field       | Description                                                                                                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | Stable identifier for the entry. Use it to tell which entries you have already seen                                                                                               |
-| `date`      | `YYYY-MM-DD`. Entries are sorted by this field, newest first                                                                                                                      |
-| `version`   | API version that shipped the change                                                                                                                                               |
-| `endpoint`  | Full public path the change applies to, e.g. `/mobile/vendors/{projectId}/categories`. A `{param}` segment stands for exactly one path segment; `"*"` means every `/mobile/` path |
-| `type`      | `breaking`, `feature`, `fix` or `deprecation`                                                                                                                                     |
-| `summary`   | What changed                                                                                                                                                                      |
-| `migration` | Optional. What you need to do, if anything                                                                                                                                        |
-| `sunset`    | Optional, `deprecation` entries only. ISO date after which the endpoint may be removed                                                                                            |
+| Field        | Description                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | Stable identifier for the entry. Use it to tell which entries you have already seen                                                                                               |
+| `date`       | `YYYY-MM-DD`. Entries are sorted by this field, newest first                                                                                                                      |
+| `version`    | API version that shipped the change                                                                                                                                               |
+| `endpoint`   | Full public path the change applies to, e.g. `/mobile/vendors/{projectId}/categories`. A `{param}` segment stands for exactly one path segment; `"*"` means every `/mobile/` path |
+| `type`       | `breaking`, `feature`, `fix` or `deprecation`                                                                                                                                     |
+| `summary`    | What changed                                                                                                                                                                      |
+| `migration`  | Optional. What you need to do, if anything                                                                                                                                        |
+| `sunset`     | Optional, `deprecation` entries only. ISO date after which the endpoint may be removed                                                                                            |
+| `eventTypes` | Optional, `deprecation` entries only. Event types the deprecation applies to. `Deprecation` and `Sunset` are then sent only when the request body contains one of them            |
 
 The changelog currently includes `deprecation` entries with a `sunset` date for the analytics endpoint. The
 affected event names and dates are in [Analytics events](events.md#deprecation-headers).

@@ -107,7 +107,8 @@ curl "https://headless-api.axeptio.tech/stats" \
 ```
 
 A breakdown by several dimensions returns one `data` row per combination, each carrying its
-dimension keys (response trimmed to 1 of 345 rows, and to a few of that row's metrics):
+dimension keys (response trimmed: `success`, `status` and `summary` omitted, 1 of 345 rows shown,
+and only a few of that row's metrics):
 
 ```bash
 curl "https://headless-api.axeptio.tech/stats?from=2026-08-01&to=2026-08-31&groupBy=country,device" \
@@ -145,7 +146,7 @@ request.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `meta.filters` | The `from`/`to` actually applied — useful when you relied on the default window. `projectId` is not echoed                                                                     |
 | `meta.groupBy` | The dimensions applied, in the order you gave them                                                                                                                             |
-| `meta.rows`    | Number of entries in `data`                                                                                                                                                    |
+| `meta.rows`    | Number of entries in `data`. Periods with no data are absent from `data`, so `meta.rows` can be lower than the number of days                                                  |
 | `summary`      | Totals over the whole period (no dimension keys)                                                                                                                               |
 | `data[]`       | One row per `groupBy` combination: the dimension keys (`date`, `country`, `device`, `configVersion`) plus the same metrics as `summary`                                        |
 | Counts         | Integers: `pageview`, `visitor`, `couldInteract`, `widgetDisplay`, `interaction`, `consent`, `reject`, `partial`, `bounce`, `quickBounce`, `suspectedBots`                     |
@@ -195,7 +196,8 @@ Every error body has the shape `{"error": "…", "message": "…", "timestamp": 
 | `400` | `bad_request`                               | `Date range must not exceed 365 days.`                                                    | Range longer than 365 days                                                                                                                                                                                          |
 | `400` | `bad_request`                               | `Invalid groupBy value: 'browser'. Allowed values: date, country, device, configVersion.` | Unknown `groupBy` value                                                                                                                                                                                             |
 | `400` | `invalid_project_id`                        | `A valid projectId query parameter is required when authenticating with a Frontegg token` | Frontegg token without a valid `projectId`                                                                                                                                                                          |
-| `401` | `unauthorized`                              | `Valid bearer token required`                                                             | Missing or invalid token                                                                                                                                                                                            |
+| `401` | `unauthorized`                              | `Valid bearer token required`                                                             | Missing `Authorization` header                                                                                                                                                                                      |
+| `401` | `unauthorized`                              | `Invalid or expired bearer token`                                                         | Invalid or expired headless bearer token                                                                                                                                                                            |
 | `401` | `unauthorized`                              | `Bearer token was not accepted`                                                           | Frontegg token rejected                                                                                                                                                                                             |
 | `403` | `forbidden`                                 | `Access denied to this project's statistics`                                              | `projectId` is not the project token's own project, or is malformed; or the Frontegg identity may not read it. Also returned for a project that does not exist, so the endpoint cannot be used to probe project ids |
 | `405` | `method_not_allowed`                        | `Only GET method is allowed`                                                              | Any method other than `GET` (including `HEAD`). The response carries `Allow: GET`                                                                                                                                   |
