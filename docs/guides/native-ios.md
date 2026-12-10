@@ -135,6 +135,8 @@ Retry `configFetchFailed` with the policy of [Retry after ConfigFetchFailed](./n
 
 Follow [Consent workflow](../getting-started/consent-workflow.md) for when to show the flow, and [Screens](../ui/screens.md) and [Accessibility](../ui/accessibility.md) for the screen content.
 
+The look of the screens comes from the back office only: colours, texts, images and layout. The SDK has no theme setting in code. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout).
+
 ## Read and share consent
 
 Read the stored consent with these properties on `Axeptio.shared`:

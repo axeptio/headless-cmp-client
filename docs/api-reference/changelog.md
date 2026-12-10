@@ -111,6 +111,22 @@ entry without one. They are only added to `/mobile/*` responses, never to other 
 
 ---
 
+## Get notified of updates
+
+Updates come from two places. Watch the one that matches your integration.
+
+| You use                    | Watch                                                              | How                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The native iOS SDK         | SDK releases on GitHub                                             | On [native-ios-sdk](https://github.com/axeptio/native-ios-sdk/releases), click **Watch**, then **Custom**, and tick **Releases**                                                                      |
+| The native Android SDK     | SDK releases on GitHub                                             | On [native-android-sdk](https://github.com/axeptio/native-android-sdk/releases), click **Watch**, then **Custom**, and tick **Releases**                                                              |
+| The headless API, directly | `GET /mobile/changelog` and the `Deprecation` and `Sunset` headers | Poll the changelog about once a day for new entries. On your normal `/mobile/*` calls, log any `Deprecation` or `Sunset` response header. See [Recommended client policy](#recommended-client-policy) |
+
+The GitHub watch is optional. API changes are published in the changelog, not as GitHub releases.
+
+The versions the guide documents are in [Compatibility](../compatibility.md).
+
+---
+
 ## Recommended client policy
 
 1. **Watch the changelog.** Poll `GET /mobile/changelog` from CI or a scheduled job (daily is

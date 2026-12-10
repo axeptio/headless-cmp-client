@@ -64,7 +64,8 @@ headless-cmp-client/
 │   │   ├── headless-native-app.md  # Native app, own UI, headless API
 │   │   ├── headless-other.md    # React Native, Flutter, Unity, web views
 │   │   ├── react-native.md      # Example-app walkthrough, secure storage, retries
-│   │   └── webview-consent-sharing.md  # Share consent via ?axeptio_token=
+│   │   ├── webview-consent-sharing.md  # Share consent via ?axeptio_token=
+│   │   └── legacy-sdks.md       # Deprecated SDKs and where to move
 │   └── ui/
 │       ├── screens.md           # Screen → API fields and button payloads
 │       └── accessibility.md     # WCAG 2.2 AA per component
