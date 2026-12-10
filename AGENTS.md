@@ -6,7 +6,7 @@
 - `master` holds the published guide: readers and axeptio-skills read it. It changes only through a release pull request from `develop`, merged with a merge commit. The `Master source guard` check fails a pull request into `master` from any other branch, except `hotfix/<name>`.
 - After a hotfix into `master`, merge `master` back into `develop` with a pull request (merge commit).
 - `master` stays the default branch, so `blob/master` links show released content only.
-- After a release, the guide ref in `docs/compatibility.md` is the release pull request's merge commit on `master`. See [Bump the guide](docs/compatibility.md#bump-the-guide).
+- After a release, the guide ref in `docs/compatibility.md` is the release tag `vX.Y.Z`, placed on the release pull request's merge commit on `master`. See [Bump the guide](docs/compatibility.md#bump-the-guide).
 
 ## Non-Interactive Shell Commands
 

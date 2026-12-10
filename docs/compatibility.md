@@ -2,7 +2,7 @@
 
 This page is the only place in the guide that names the current SDK and API versions. Guide pages state minimum versions, such as "since 1.5.0", and link here for the current ones.
 
-The guide is read from `master`, which holds released content only. Each row names the guide ref that documents those versions: the tag `v0.1.0`, then the `master` commit that released the guide. To read the guide that matches the SDK or API version you run, open the repository at that ref, for example `https://github.com/axeptio/headless-cmp-client/tree/117ad2d/docs`.
+The guide is read from `master`, which holds released content only. Each row names the guide ref that documents those versions. From `v0.2.0` on, the ref is the release tag `vX.Y.Z`, placed on the release merge commit on `master`. The `117ad2d` row predates this rule and names the `master` commit that released SDK 1.5.0 and API 0.28.0. To read the guide that matches the SDK or API version you run, open the repository at that ref, for example `https://github.com/axeptio/headless-cmp-client/tree/v0.1.0/docs`.
 
 | Guide ref | iOS SDK | Android SDK | Mobile API      |
 | --------- | ------- | ----------- | --------------- |
@@ -18,6 +18,6 @@ Each iOS SDK, Android SDK or mobile API release bumps the guide in the same rele
 1. Update the guide pages for the new behaviour. State a minimum version where it matters, such as "since 1.5.0". Do not write which version production runs today.
 2. Run `scripts/check-doc-versions.sh`. CI runs it on every pull request to `develop` and to `master`.
 3. Merge the pull request into `develop`, then open the release pull request from `develop` to `master`.
-4. After the release pull request is merged, open a `hotfix/<name>` pull request into `master` that adds a row to the table above, with the release merge commit's short SHA as the guide ref. Use the merge commit on `master`, never a commit on `develop`. The script fails if a ref in the table does not exist.
+4. After the release pull request is merged, create the tag `vX.Y.Z` on its merge commit on `master`, never on a commit on `develop`. Then open a `hotfix/<name>` pull request into `master` that adds a row to the table above, with that tag as the guide ref. Add the row only once the tag exists: the script fails if a ref in the table does not exist.
 5. After the hotfix is merged, open a pull request from `master` into `develop` and merge it with a merge commit, so `develop` has the new row.
-6. Pin axeptio-skills to the release merge commit (`guide_commit` in its `checks.json`).
+6. Pin axeptio-skills to the release tag (`guide_ref` in its `checks.json`).
