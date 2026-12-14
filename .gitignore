@@ -32,7 +32,9 @@ lerna-debug.log*
 # OS
 Thumbs.db
 
-# Beads / Dolt files (added by bd init)
+# Beads / Dolt files: internal tracking never lives in this public repo
+.beads/
+.beads*.lock
 .dolt/
 *.db
 .beads-credential-key

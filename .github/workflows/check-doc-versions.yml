@@ -6,9 +6,11 @@ name: Check doc versions
 on:
   pull_request:
     branches:
+      - develop
       - master
   push:
     branches:
+      - develop
       - master
 
 permissions:
@@ -25,3 +27,5 @@ jobs:
           fetch-depth: 0
       - name: Run scripts/check-doc-versions.sh
         run: bash scripts/check-doc-versions.sh
+      - name: Run scripts/check-retry-policy.sh
+        run: bash scripts/check-retry-policy.sh

@@ -131,7 +131,11 @@ To react to the status as it changes, read `consentStatus`:
 }
 ```
 
+Retry `configFetchFailed` with the policy of [Retry after ConfigFetchFailed](./native-android.md#retry-after-configfetchfailed) in the Android guide: only after a network error, once the device is online, at most 3 attempts after 2 s, 4 s and 8 s (a recommendation), and never after an invalid token or a missing configuration.
+
 Follow [Consent workflow](../getting-started/consent-workflow.md) for when to show the flow, and [Screens](../ui/screens.md) and [Accessibility](../ui/accessibility.md) for the screen content.
+
+The look of the screens comes from the back office only: colours, texts, images and layout. The SDK has no theme setting in code. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout).
 
 ## Read and share consent
 

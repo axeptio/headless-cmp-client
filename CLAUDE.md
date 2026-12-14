@@ -6,6 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the Axeptio Headless CMP Client repository — public documentation and React Native example for integrating Axeptio's consent management solution. The guide has four integration paths: native Android SDK, native iOS SDK, headless API for native apps, headless API for other stacks (React Native, Flutter, Unity, web views). Every path lists the headless API as its requirement.
 
+## Branch and release flow
+
+- `develop` is the integration branch. Every work pull request targets `develop`.
+- `master` holds the published guide: readers and axeptio-skills read it. It changes only through a release pull request from `develop`, merged with a merge commit. The `Master source guard` check fails a pull request into `master` from any other branch, except `hotfix/<name>`.
+- After a hotfix into `master`, merge `master` back into `develop` with a pull request (merge commit).
+- `master` stays the default branch, so `blob/master` links show released content only.
+- After a release, the guide ref in `docs/compatibility.md` is the release tag `vX.Y.Z`, placed on the release pull request's merge commit on `master`. See [Bump the guide](docs/compatibility.md#bump-the-guide).
+
 ## Core Concepts
 
 ### Consent Management Platform (CMP)
@@ -33,6 +41,7 @@ The clients interact with the Axeptio mobile API:
 headless-cmp-client/
 ├── docs/
 │   ├── compatibility.md         # Guide ↔ SDK/API versions, how to bump the guide
+│   ├── faq.md                   # Q&A: recurring SDK App questions, linked to the guides
 │   ├── api-reference/
 │   │   ├── overview.md          # Full endpoint catalog, rate limits, error codes
 │   │   ├── events.md            # Analytics events contract, server-emitted events
@@ -56,7 +65,8 @@ headless-cmp-client/
 │   │   ├── headless-native-app.md  # Native app, own UI, headless API
 │   │   ├── headless-other.md    # React Native, Flutter, Unity, web views
 │   │   ├── react-native.md      # Example-app walkthrough, secure storage, retries
-│   │   └── webview-consent-sharing.md  # Share consent via ?axeptio_token=
+│   │   ├── webview-consent-sharing.md  # Share consent via ?axeptio_token=
+│   │   └── legacy-sdks.md       # Deprecated SDKs and where to move
 │   └── ui/
 │       ├── screens.md           # Screen → API fields and button payloads
 │       └── accessibility.md     # WCAG 2.2 AA per component
@@ -121,50 +131,3 @@ All SDKs should implement these core patterns:
 
 - API Documentation: https://staging-api.axeptio.tech/mobile/docs/widget
 - Support: cmp-support@axeptio.eu
-
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
-
-### Quick Reference
-
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
-
-### Rules
-
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-## Session Completion
-
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
-
-**MANDATORY WORKFLOW:**
-
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
-   ```bash
-   git pull --rebase
-   bd dolt push
-   git push
-   git status  # MUST show "up to date with origin"
-   ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
-
-**CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->

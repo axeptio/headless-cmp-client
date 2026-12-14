@@ -28,7 +28,7 @@ GET /mobile/geolocation/{projectId}
 | Parameter  | Description                                                                                         |
 | ---------- | --------------------------------------------------------------------------------------------------- |
 | `language` | ISO 639-1 preference, used to break ties between configurations                                     |
-| `platform` | Preferred platform flavour of the resolved configuration; falls back to any available one           |
+| `platform` | `mobile` (default) or `web`. Prefers configurations for that platform, then any. No iOS or Android  |
 | `country`  | **Non-production only.** Override the detected country (`FR`, `US`, `GB`, …). Ignored in production |
 | `region`   | **Non-production only.** Override the detected subdivision (`QC`, …). Ignored in production         |
 

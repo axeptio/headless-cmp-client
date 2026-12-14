@@ -125,8 +125,8 @@ Returns the configurations in your project (language, region, flow type, Google 
 **Query parameters (all optional):**
 
 - `lang`: Two-letter language code for the localized `screens` copy. Falls back to English silently.
-- `platform`: `ios`, `android`, … — returns a platform-optimized payload.
-- `version`: Your app version, for feature-flag support.
+- `platform`: `ios`, `android`, … The response is the same for every value: the API cannot pick a configuration per operating system. See [iOS and Android apps](../getting-started/onboarding.md#ios-and-android-apps).
+- `version`: Your app version. It does not select a configuration version: the API serves only the latest published configuration. See [Configuration versions](../getting-started/identifiers.md#configuration-versions).
 
 **Response:**
 

@@ -26,7 +26,7 @@ To get your projectId:
    - In the **Integration** tab: click it and copy the Project ID field
 4. With your projectId, open a support ticket to request your API token. Click **Support** in the admin panel (requires being logged in with cookies allowed), which redirects to [support.axeptio.eu](https://support.axeptio.eu/en/) where you can use the chat to make your request
 
-For internal Axeptio projects, contact the engineering team instead.
+Bearer tokens come only from Axeptio Support. See [Credentials: how to get them](./credentials.md#how-to-get-them).
 
 Every endpoint that targets a specific project requires this value in the URL path:
 
@@ -81,6 +81,14 @@ You can also include it in the optional `preferences.config` object when submitt
 ```
 GET /mobile/client/{projectId}/consents/{token}?identifier={configId}&service=cookies
 ```
+
+### Configuration versions
+
+The API serves only the latest published version of each configuration. You cannot request a past published revision, and a `configId` always points to the latest one. A change you publish in the back office reaches the API after a few minutes: the API keeps a copy of the configurations for up to 5 minutes.
+
+The `version` query parameter of `GET /mobile/configurations/{projectId}` is your app version, not a configuration version. The Android SDK sends it from `appVersion`, the iOS SDK from `version`.
+
+To choose between configurations, see [Pick configurations](./onboarding.md#2-pick-configurations).
 
 ## User token (consent token)
 
