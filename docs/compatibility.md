@@ -8,6 +8,7 @@ The guide is read from `master`, which holds released content only. Each row nam
 | --------- | ------- | ----------- | --------------- |
 | `v0.1.0`  | 1.4.1   | 1.4.1       | 0.27.0 / 0.28.0 |
 | `117ad2d` | 1.5.0   | 1.5.0       | 0.28.0          |
+| `v0.2.0`  | 1.5.0   | 1.5.0       | 0.28.0          |
 
 The last row is the current guide. To check the mobile API version a host runs, call `GET /mobile/changelog`. See [Changelog](./api-reference/changelog.md).
 
