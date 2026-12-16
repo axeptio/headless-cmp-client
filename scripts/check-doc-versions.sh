@@ -8,8 +8,11 @@
 #   1. a page under docs/ says "Production runs" or "SDK release after";
 #   2. a page under docs/ names 1.4.1 or 0.27.0, outside docs/compatibility.md and the
 #      1.4.1 "Available from" rows of docs/api-reference/events.md;
-#   3. docs/compatibility.md is missing, or a guide's version table does not link to it;
-#   4. a row of the compatibility table names a guide ref (tag vX.Y.Z or commit SHA) that
+#   3. a page under docs/, or README.md, names a legacy LTS version (2.5.2, 2.7.0, 3.1.1 or
+#      2.4.0) outside docs/compatibility.md. WCAG success criterion numbers, such as
+#      "WCAG 2.5.2", are not versions and are ignored;
+#   4. docs/compatibility.md is missing, or a guide's version table does not link to it;
+#   5. a row of the guide-ref table of docs/compatibility.md names a guide ref (tag vX.Y.Z or commit SHA) that
 #      does not exist in this repository. Needs full history and tags (fetch-depth: 0).
 #
 # Usage: scripts/check-doc-versions.sh [repo root]   (default: the repo holding this script)
@@ -40,7 +43,18 @@ if [ -n "$hits" ]; then
   fail 'a page names 1.4.1 or 0.27.0 outside docs/compatibility.md:' "$hits"
 fi
 
-# 3. The compatibility page exists and every guide links to it.
+# 3. Legacy LTS versions, outside the compatibility page. "WCAG x.y.z" is removed first.
+legacy='2\.5\.2|2\.7\.0|3\.1\.1|2\.4\.0'
+hits=$(grep -rnE "$legacy" docs README.md \
+  | grep -vE '^docs/compatibility\.md:' \
+  | sed -E 's/WCAG [0-9]+(\.[0-9]+)*//g' \
+  | grep -E "$legacy" \
+  || true)
+if [ -n "$hits" ]; then
+  fail 'a page names a legacy LTS version (2.5.2, 2.7.0, 3.1.1 or 2.4.0) outside docs/compatibility.md:' "$hits"
+fi
+
+# 4. The compatibility page exists and every guide links to it.
 if [ ! -f docs/compatibility.md ]; then
   fail 'docs/compatibility.md is missing'
 fi
@@ -50,12 +64,13 @@ for guide in native-ios native-android headless-native-app headless-other; do
   fi
 done
 
-# 4. Every guide ref in the compatibility table exists: a tag, or a commit.
-# Read the first cell of every table row (header and separator excluded), so a malformed
-# value such as 117ad2g fails instead of being skipped.
+# 5. Every guide ref in the compatibility table exists: a tag, or a commit.
+# Read the first cell of every row of the first table (header and separator excluded), so a
+# malformed value such as 117ad2g fails instead of being skipped. The tables after it, such
+# as Legacy SDKs, hold no guide ref.
 if [ -f docs/compatibility.md ]; then
   missing=""
-  refs=$(grep -E '^\|' docs/compatibility.md \
+  refs=$(awk '/^\|/ { seen = 1; print; next } seen { exit }' docs/compatibility.md \
     | grep -vE '^\|([[:space:]]*:?-+:?[[:space:]]*\|)+[[:space:]]*$' \
     | awk -F'|' '{ gsub(/[[:space:]`]/, "", $2); print ($2 == "" ? "<empty>" : $2) }' \
     | grep -vx 'Guideref')
