@@ -9,7 +9,7 @@ The headless API uses several identifiers across its endpoints. This page explai
 | `projectId` | Your project's unique ID | 24-char hex (e.g. `507f1f77bcf86cd799439011`) | Available when you create a new project in the admin panel (no subscription required) |
 | `configId` | A configuration within your project | 24-character hex string (e.g. `6859079473219bcbb8435079`) | From `defaultConfigId` in the `GET /mobile/configurations/{projectId}` response |
 | User token | Identifies a user's consent record | 16-char lowercase alphanumeric (e.g. `flfvv6d974b9jxwd`) | Generated via `GET /mobile/token` |
-| Bearer token (API token) | Authenticates your API requests | Long string, passed in the `Authorization` header | Requested from support (see [Credentials](./credentials.md)) |
+| Bearer token (API token) | Authenticates your API requests | Long string, passed in the `Authorization` header | Requested from Axeptio Customer Success (see [Credentials](./credentials.md)) |
 
 ## projectId
 
@@ -24,9 +24,9 @@ To get your projectId:
 3. Find your projectId on the project configuration page:
    - In the URL: `https://admin.axeptio.eu/projects/69e28f08e8c9b136a93672ee/services` (the 24-char hex after `/projects/`)
    - In the **Integration** tab: click it and copy the Project ID field
-4. With your projectId, open a support ticket to request your API token. Click **Support** in the admin panel (requires being logged in with cookies allowed), which redirects to [support.axeptio.eu](https://support.axeptio.eu/en/) where you can use the chat to make your request
+4. With your projectId, contact your Axeptio Customer Success manager to request your API token: one per environment, staging and production
 
-Bearer tokens come only from Axeptio Support. See [Credentials: how to get them](./credentials.md#how-to-get-them).
+Bearer tokens come only from Axeptio Customer Success. See [Credentials: how to get them](./credentials.md#how-to-get-them).
 
 Every endpoint that targets a specific project requires this value in the URL path:
 

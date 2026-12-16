@@ -10,7 +10,7 @@ The API uses two different tokens. Think of it like a building pass and a visito
 
 | Token | Purpose | Where it goes | Obtained from |
 |-------|---------|--------------|---------------|
-| Bearer token (API token) | Authenticates your app | `Authorization: Bearer {token}` header | Support request (see [Credentials](./credentials.md)) |
+| Bearer token (API token) | Authenticates your app | `Authorization: Bearer {token}` header | Axeptio Customer Success (see [Credentials](./credentials.md)) |
 | User token (consent token) | Identifies a user's consent record | Request body and URL path | `GET /mobile/token` endpoint |
 
 Every API request that returns your project's data needs the Bearer token. Only consent-related requests need a user token. The public routes are the exception: `GET /public/geolocation/{projectId}` (and its `.js` variant), `GET /mobile/changelog`, the documentation routes (`/mobile/docs`, `/mobile/swagger.json`) and `GET /api/health` take no token.
@@ -53,7 +53,7 @@ Check that `authorized` is `true` and that `projectId` matches your project. If 
 
 ## Bearer token expiry
 
-Bearer tokens do expire. The API returns `401 Unauthorized` when a token has expired. There is no refresh endpoint; when your token expires, you need to request a new one through the same support channel you used originally (see [Credentials](./credentials.md)).
+Bearer tokens do expire. The API returns `401 Unauthorized` when a token has expired. There is no refresh endpoint; when your token expires, request a new one from Axeptio Customer Success (see [Credentials](./credentials.md#how-to-get-them)).
 
 > **Open question**: The exact TTL (time-to-live) for Bearer tokens has not been confirmed. If your integration stops working with a `401` after a period of time, token expiry is the likely cause.
 
