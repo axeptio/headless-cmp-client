@@ -16,7 +16,7 @@ You can pin a configuration, not a past version of it.
 ### How do we set up a project?
 
 1. In the back office, create the project and a **published** cookie configuration.
-2. Request the bearer token from **Axeptio Support**, the only route that issues tokens. Give the project ID, and ask for one token per environment: staging and production.
+2. Request the bearer token from **Axeptio Customer Success**, the only route that issues tokens. Give the project ID, and ask for one token per environment: staging and production.
 3. Share this documentation and the Swagger UI (`/mobile/docs` on each host) with the developers. They test on staging before going live.
 
 See [Credentials: how to get them](./getting-started/credentials.md#how-to-get-them) and [Onboarding](./getting-started/onboarding.md).
@@ -60,29 +60,31 @@ The minimum OS versions are in the Requirements section of each guide: [Android]
 
 ### Do apps on the old native SDKs need to migrate?
 
-Yes. The legacy SDKs `io.axept.android:android-sdk` and `AxeptioIOSSDK` are deprecated. Moving to the native SDKs is a new integration, not a version bump: other artifacts and another API. Each SDK README maps the old calls to the new ones. See [From the legacy native SDKs](./guides/legacy-sdks.md#from-the-legacy-native-sdks).
+Yes. The last version of the legacy SDKs `io.axept.android:android-sdk` and `AxeptioIOSSDK` is LTS (see [Compatibility](./compatibility.md#legacy-sdks)) and every older version is deprecated. Moving to the native SDKs is a new integration, not a version bump: other artifacts and another API. Each SDK README maps the old calls to the new ones. See [From the legacy native SDKs](./guides/legacy-sdks.md#from-the-legacy-native-sdks).
 
 ## React Native and Flutter
 
 ### What do we do for apps built with Flutter or React Native?
 
-Move them to the headless API: see [Other platforms](./guides/headless-other.md), its [Flutter](./guides/headless-other.md#flutter) section, and the [React Native guide](./guides/react-native.md). Flutter apps can also use Flutter SDK 3.x.
+Move them to the headless API: see [Other platforms](./guides/headless-other.md), its [Flutter](./guides/headless-other.md#flutter) section, and the [React Native guide](./guides/react-native.md). Flutter apps can also stay on Flutter SDK 3.x at its LTS version for now.
 
 ### Are these SDKs still maintained?
 
-- **React Native SDK 2.x:** deprecated. It relies on the legacy native SDKs.
+- **React Native SDK:** LTS at its last version, deprecated below it. It relies on the legacy native SDKs.
+- **Flutter SDK 3.x:** LTS at its last version, deprecated below it. It relies on neither legacy SDK: it shows the consent screens in a Flutter WebView.
 - **Flutter SDK 2.x:** deprecated. It relies on the legacy native SDKs.
-- **Flutter SDK 3.x:** maintained. It relies on neither legacy SDK: it shows the consent screens in a Flutter WebView.
+
+The LTS versions are in [Compatibility](./compatibility.md#legacy-sdks).
 
 The native SDKs have no React Native or Flutter wrapper. See [Legacy SDKs](./guides/legacy-sdks.md#status).
 
 ### Is a migration required?
 
-Yes for React Native SDK 2.x and Flutter SDK 2.x, toward the headless API. Flutter SDK 2.x can also move to Flutter SDK 3.x. No migration for Flutter SDK 3.x. See [Migrate](./guides/legacy-sdks.md#migrate).
+Yes for every deprecated version: upgrade at least to the LTS version now. Flutter SDK 2.x can move to Flutter SDK 3.x at its LTS version. Flutter SDK 3.x and React Native SDK at the LTS version can stay for now; the target is the headless API. See [Migrate](./guides/legacy-sdks.md#migrate).
 
 ### Can we keep a deprecated version as it is?
 
-It still runs, but it gets no fixes and no new features. No sunset date is published, so nobody can say how long it will keep working. Plan the migration. See [What deprecated means](./guides/legacy-sdks.md#what-deprecated-means).
+It still runs, but it gets no fixes and no new features. No sunset date is published, so nobody can say how long it will keep working. Upgrade at least to the LTS version now, and plan the move to the native SDK or the headless API. See [What deprecated means](./guides/legacy-sdks.md#what-deprecated-means).
 
 ### Will Axeptio build React Native or Flutter SDKs again?
 

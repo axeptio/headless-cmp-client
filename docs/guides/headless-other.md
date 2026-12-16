@@ -178,7 +178,7 @@ Show the `screens.googleConsentMode` step, send its four signals with the consen
 
 The [React Native guide](./react-native.md) walks through the example app in `examples/react-native/`. It covers the same six steps, secure storage and retries.
 
-React Native SDK 2.x is deprecated: it relies on the legacy native SDKs. Move to the headless API. See [Legacy SDKs](./legacy-sdks.md).
+React Native SDK 2.x is LTS at its last version and deprecated below it. It relies on the legacy native SDKs. Move to the headless API. See [Legacy SDKs](./legacy-sdks.md).
 
 ## Flutter
 
@@ -186,7 +186,7 @@ Flutter apps call the headless API with the `http` or `dio` package, following t
 
 The Axeptio repository has no Flutter sample. Test each call on staging first.
 
-Axeptio also ships the [Flutter SDK](https://github.com/axeptio/flutter-sdk). Version 3.x shows the consent screens in a Flutter WebView, with no native SDK: your app writes no API call. Version 2.x is deprecated: it relies on the legacy native SDKs. See [Legacy SDKs](./legacy-sdks.md).
+Axeptio also ships the [Flutter SDK](https://github.com/axeptio/flutter-sdk). Version 3.x is LTS at its last version: it shows the consent screens in a Flutter WebView, with no native SDK, and your app writes no API call. Version 2.x is deprecated: it relies on the legacy native SDKs. See [Legacy SDKs](./legacy-sdks.md).
 
 ## Unity
 

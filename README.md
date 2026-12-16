@@ -140,7 +140,7 @@ const consent = await fetch(
 | [Statistics](./docs/api-reference/stats.md)                         | Consent and event statistics for a project                                                     |
 | [React Native Guide](./docs/guides/react-native.md)                 | `useConsent` hook, offline queue, Google Consent Mode                                          |
 | [WebView Consent Sharing](./docs/guides/webview-consent-sharing.md) | Share consent into a Custom Tab / WebView via `?axeptio_token=` so the web widget stays hidden |
-| [Legacy SDKs](./docs/guides/legacy-sdks.md)                         | Deprecated SDKs (React Native 2.x, Flutter 2.x, legacy native SDKs) and where to move          |
+| [Legacy SDKs](./docs/guides/legacy-sdks.md)                         | Status of the legacy SDKs (LTS and deprecated versions) and where to move                      |
 
 ---
 
