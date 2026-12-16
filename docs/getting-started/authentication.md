@@ -53,7 +53,7 @@ Check that `authorized` is `true` and that `projectId` matches your project. If 
 
 ## Bearer token expiry
 
-Bearer tokens do expire. The API returns `401 Unauthorized` when a token has expired. There is no refresh endpoint; when your token expires, you need to request a new one through the same support channel you used originally (see [Credentials](./credentials.md)).
+Bearer tokens do expire. The API returns `401 Unauthorized` when a token has expired. There is no refresh endpoint; when your token expires, request a new one from Axeptio Customer Success (see [Credentials](./credentials.md#how-to-get-them)).
 
 > **Open question**: The exact TTL (time-to-live) for Bearer tokens has not been confirmed. If your integration stops working with a `401` after a period of time, token expiry is the likely cause.
 
