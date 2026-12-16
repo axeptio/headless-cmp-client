@@ -10,7 +10,7 @@ The API uses two different tokens. Think of it like a building pass and a visito
 
 | Token | Purpose | Where it goes | Obtained from |
 |-------|---------|--------------|---------------|
-| Bearer token (API token) | Authenticates your app | `Authorization: Bearer {token}` header | Support request (see [Credentials](./credentials.md)) |
+| Bearer token (API token) | Authenticates your app | `Authorization: Bearer {token}` header | Axeptio Customer Success (see [Credentials](./credentials.md)) |
 | User token (consent token) | Identifies a user's consent record | Request body and URL path | `GET /mobile/token` endpoint |
 
 Every API request that returns your project's data needs the Bearer token. Only consent-related requests need a user token. The public routes are the exception: `GET /public/geolocation/{projectId}` (and its `.js` variant), `GET /mobile/changelog`, the documentation routes (`/mobile/docs`, `/mobile/swagger.json`) and `GET /api/health` take no token.

@@ -6,18 +6,18 @@ Read [Integration lifecycle](./integration-lifecycle.md) for the endpoint-by-end
 
 ## Who does what
 
-Axeptio provisions your project, and Axeptio Support issues your bearer tokens. You build the consent experience and go live.
+Axeptio provisions your project, and Axeptio Customer Success issues your bearer tokens. You build the consent experience and go live.
 
 | Step                   | Axeptio                                                         | You                                                      |
 | ---------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
 | Provision the project  | Creates the project and enables headless access per environment | Confirm the project has a published cookie configuration |
-| Issue the bearer token | Axeptio Support issues one token per environment                | Store it securely in your app config                     |
+| Issue the bearer token | Axeptio Customer Success issues one token per environment       | Store it securely in your app config                     |
 | Choose configurations  | Sets the default configuration                                  | Resolve by location and language, or pin a `configId`    |
 | Build the consent UI   | Nothing to build on your side                                   | Design and render every screen                           |
 | Test on staging        | Supports you when something fails                               | Check submit and read-back end to end                    |
 | Go live                | Enables production for your project                             | Switch the host and token to production                  |
 
-Your project ID is in the back office: see [Identifiers](./identifiers.md#projectid). Request one bearer token per environment from Axeptio Support. Tokens come from Support only: see [Credentials](./credentials.md#how-to-get-them).
+Your project ID is in the back office: see [Identifiers](./identifiers.md#projectid). Request one bearer token per environment, staging and production, from Axeptio Customer Success. Tokens come from Customer Success only: see [Credentials](./credentials.md#how-to-get-them).
 
 ## Hosts
 

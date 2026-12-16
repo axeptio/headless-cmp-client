@@ -23,11 +23,11 @@ See [Identifiers](./identifiers.md#projectid) for full details.
 
 **Step 2: Get your API token** (subscription required)
 
-Bearer tokens come only from Axeptio Support. No other route issues them.
+Bearer tokens come only from Axeptio Customer Success. No other route issues them: not Support, not the back office.
 
 1. Subscribe to any plan (all plans include API access)
-2. In the admin panel, click **Support** (requires being logged in with cookies allowed). This redirects to [support.axeptio.eu](https://support.axeptio.eu/en/), where you can use the chat to request your API token
-3. Include your projectId in the support request, and ask for one token per environment: staging and production
+2. Contact your Axeptio Customer Success manager to request your API token
+3. Include your projectId in the request, and ask for one token per environment: staging and production
 
 Without a subscription, API calls will return an empty response even with a valid token.
 
