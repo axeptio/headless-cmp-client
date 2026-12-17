@@ -22,6 +22,17 @@ The LTS version is the last version of a legacy SDK. It works and stays installa
 
 A deprecated version is any version older than the LTS version. It still runs. It gets no fixes and no new features. No sunset date is published, so nobody can say how long it will keep working. Upgrade at least to the LTS version now; moving to the native SDK or the headless API is the target.
 
+## Install the legacy iOS SDK
+
+Install the legacy iOS SDK `AxeptioIOSSDK` with Swift Package Manager only. CocoaPods trunk stops at 2.5.1, which is deprecated: the LTS version is not published there.
+
+To install the LTS version:
+
+1. Remove `pod 'AxeptioIOSSDK'` from your Podfile and run `pod install`.
+2. In Xcode, add the Swift package `https://github.com/axeptio/axeptio-ios-sdk.git`. Set the rule to Exact Version, at the LTS version given in [Compatibility](../compatibility.md#legacy-sdks).
+
+CocoaPods and Swift Package Manager can coexist in the same project: other pods stay in your Podfile.
+
 ## Migrate
 
 ### From React Native SDK 2.x
