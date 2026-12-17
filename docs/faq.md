@@ -62,6 +62,10 @@ The minimum OS versions are in the Requirements section of each guide: [Android]
 
 Yes. The last version of the legacy SDKs `io.axept.android:android-sdk` and `AxeptioIOSSDK` is LTS (see [Compatibility](./compatibility.md#legacy-sdks)) and every older version is deprecated. Moving to the native SDKs is a new integration, not a version bump: other artifacts and another API. Each SDK README maps the old calls to the new ones. See [From the legacy native SDKs](./guides/legacy-sdks.md#from-the-legacy-native-sdks).
 
+### Can we install the legacy iOS SDK with CocoaPods?
+
+Not at the LTS version. CocoaPods trunk stops at 2.5.1, which is deprecated. Remove `pod 'AxeptioIOSSDK'` from your Podfile and add the Swift package `https://github.com/axeptio/axeptio-ios-sdk.git` with the rule Exact Version, at the LTS version given in [Compatibility](./compatibility.md#legacy-sdks). CocoaPods and Swift Package Manager can coexist in the same project. See [Install the legacy iOS SDK](./guides/legacy-sdks.md#install-the-legacy-ios-sdk).
+
 ## React Native and Flutter
 
 ### What do we do for apps built with Flutter or React Native?
