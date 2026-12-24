@@ -56,6 +56,10 @@ expect 'runs code from outside the reviewed scripts' $release 't.sub!("run: .aut
 expect 'runs code from outside the reviewed scripts' $auto 't.sub!("run: .github/scripts/release/create-tag.sh", "run: npm ci")'
 expect 'uses an action that is not allowed with bot secrets' $release 't.sub!(/uses: crazy-max\/ghaction-import-gpg/, "uses: orhun/git-cliff-action")'
 
+expect 'auto-release.yml/release: uses secrets outside the release environment' $auto 't.sub!("    environment: release\n", "")'
+expect 'create-release-pr.yml/create-pr: uses secrets outside the release environment' $release 't.sub!("    environment: release\n", "")'
+expect 'uses secrets outside the release environment' $auto 't.sub!("environment: release\n", "environment: staging\n")'
+
 push='../scripts/release/publish-pr.sh'
 expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euxo pipefail")'
 expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euo pipefail\nset -x")'

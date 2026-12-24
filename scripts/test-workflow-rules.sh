@@ -23,6 +23,8 @@ flows.each do |name, w|
     errors << "#{name}/#{id}: secrets in the job env" if secret.(job['env'])
     errors << "#{name}/#{id}: uses secrets without a master ref condition" \
       if secret.(job) && !on_master.(job['if'].to_s)
+    environment = job['environment'].is_a?(Hash) ? job['environment']['name'] : job['environment']
+    errors << "#{name}/#{id}: uses secrets outside the release environment" if secret.(job) && environment != 'release'
     errors << "#{name}/#{id}: calls a reusable workflow" if job['uses']
     (job['steps'] || []).each do |s|
       label = "#{name}/#{id}/#{s['name'] || s['uses']}"
