@@ -59,10 +59,12 @@ class Repo(unittest.TestCase):
             atexit.register(holder.cleanup)
             Repo.template = pathlib.Path(holder.name)
             subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", holder.name + "/key"], check=True)
+            (Repo.template / "signers").write_text(
+                "bot@example.com " + (Repo.template / "key.pub").read_text())
         key = Repo.template / "key"
         (self.tmp / "gitconfig").write_text(
             "[user]\nname = bot\nemail = bot@example.com\nsigningkey = %s\n"
-            "[gpg]\nformat = ssh\n[init]\ndefaultBranch = main\n[advice]\ndetachedHead = false\n" % key)
+            "[gpg]\nformat = ssh\n[gpg \"ssh\"]\nallowedSignersFile = %s\n[init]\ndefaultBranch = main\n[advice]\ndetachedHead = false\n" % (key, Repo.template / "signers"))
         self.env = {
             "PATH": f"{bindir}:{os.environ['PATH']}",
             "HOME": str(self.tmp),
@@ -137,14 +139,11 @@ class GitAuth(Repo):
         return r.stdout
 
     def test_offers_the_token_to_github_only_and_never_stores_it(self):
-        self.run_script("git-auth.sh", GIT_AUTH_TOKEN="s3cret")
-        self.run_script("git-auth.sh", GIT_AUTH_TOKEN="s3cret")
+        self.run_script("git-auth.sh")
+        self.run_script("git-auth.sh")
         self.assertIn("password=s3cret", self.ask("github.com"))
         self.assertNotIn("s3cret", self.ask("example.com"))
         self.assertNotIn("s3cret", (self.work / ".git/config").read_text())
-
-    def test_fails_without_a_token(self):
-        self.run_script("git-auth.sh", code=1)
 
 
 class CheckSource(Repo):
@@ -210,19 +209,159 @@ class DetermineVersion(Repo):
                 self.assertEqual(self.run_script("determine-version.sh", code=1, RAW_VERSION=raw), {})
 
 
-class ResetChangelog(Repo):
-    def test_restores_the_target_version(self):
-        self.commit("docs: log", CHANGELOG_md="released\n")
+LOG = "# Changelog\n\n## [1.1.0] - 2026-01-02\n\n### Added\n\n- b\n\n## [1.0.0] - 2026-01-01\n\n- a\n"
+NOTES = "## [1.2.0] - 2026-01-03\n\n### Added\n\n- c\n"
+
+
+class Artifact(Repo):
+    def setUp(self):
+        super().setUp()
+        self.dir = self.tmp / "artifact"
+        self.notes = self.tmp / "notes.md"
+        self.notes.write_text(NOTES)
+
+    def save(self, version="v1.2.0"):
+        shutil.rmtree(self.dir, ignore_errors=True)
+        self.run_script("save-artifact.sh", VERSION=version, NOTES_FILE=str(self.notes),
+                        ARTIFACT_DIR=str(self.dir))
+
+    def load(self, code=0):
+        return self.run_script("load-artifact.sh", code=code, ARTIFACT_DIR=str(self.dir))
+
+    def refused(self):
+        self.assertEqual(self.load(code=1), {})
+        self.assertIn("::error::", self.log)
+
+    def test_round_trip(self):
+        self.save()
+        self.assertEqual(self.load(), {"version": "v1.2.0"})
+        self.assertEqual((self.dir / "notes.md").read_text(), NOTES)
+
+    def test_refuses_any_other_version_format(self):
+        for version in ("1.2.0", "v1.2", "v1.2.0-rc.1", "v1.2.0;id", "v1.2.0\nskip=x", "$(id)", "::error::x", ""):
+            with self.subTest(version=version):
+                self.save()
+                (self.dir / "version").write_text(version)
+                self.refused()
+                self.assertNotIn(version or "::set", self.log)
+
+    def test_refuses_another_source_commit(self):
+        for sha in (self.git("rev-parse", "HEAD")[:12], "0" * 40, "HEAD", ""):
+            with self.subTest(sha=sha):
+                self.save()
+                (self.dir / "source-sha").write_text(sha)
+                self.refused()
+
+    def test_refuses_when_the_source_moved_after_the_build(self):
+        self.save()
+        self.commit("fix: late")
+        self.refused()
+        self.assertIn("Run the workflow again", self.log)
+
+    def test_refuses_an_unexpected_set_of_files(self):
+        for name in ("extra", ".hidden", "sub/file", "a b"):
+            with self.subTest(name=name):
+                self.save()
+                (self.dir / name).parent.mkdir(exist_ok=True)
+                (self.dir / name).write_text("x")
+                self.refused()
+        for name in ("version", "source-sha", "notes.md"):
+            with self.subTest(missing=name):
+                self.save()
+                (self.dir / name).unlink()
+                self.refused()
+        shutil.rmtree(self.dir)
+        self.refused()
+
+    def test_refuses_a_link_or_a_directory(self):
+        outside = self.tmp / "outside"
+        outside.write_text(NOTES)
+        for make in (lambda p: p.symlink_to(outside), lambda p: p.mkdir()):
+            self.save()
+            (self.dir / "notes.md").unlink()
+            make(self.dir / "notes.md")
+            self.refused()
+
+    def test_refuses_notes_that_are_empty_oversized_or_binary(self):
+        for data in (b"", b"a" * 60001, b"a\0b", b"a\x1b[2Jb"):
+            with self.subTest(data=data[:8]):
+                self.save()
+                (self.dir / "notes.md").write_bytes(data)
+                self.refused()
+
+
+class ApplyChangelog(Repo):
+    def setUp(self):
+        super().setUp()
+        self.notes = self.tmp / "notes.md"
+        self.notes.write_text(NOTES)
+
+    def release(self, text=LOG):
+        self.commit("chore: update changelog for v1.1.0", CHANGELOG_md=text)
         self.merge_to_main()
         self.git("checkout", "-q", "develop")
-        self.commit("docs: edit", CHANGELOG_md="stale\nreleased\n")
-        self.run_script("reset-changelog.sh")
-        self.assertEqual((self.work / "CHANGELOG.md").read_text(), "released\n")
 
-    def test_starts_empty_when_the_target_has_none(self):
-        (self.work / "CHANGELOG.md").write_text("stale\n")
-        self.run_script("reset-changelog.sh")
-        self.assertEqual((self.work / "CHANGELOG.md").read_text(), "")
+    def apply(self, code=0, version="v1.2.0"):
+        self.run_script("apply-changelog.sh", code=code, VERSION=version, NOTES_FILE=str(self.notes))
+        return (self.work / "CHANGELOG.md").read_text()
+
+    def test_adds_the_section_above_the_released_changelog(self):
+        self.release()
+        self.commit("docs: edit", CHANGELOG_md="stale\n")
+        header, rest = LOG.split("## [1.1.0]")
+        self.assertEqual(self.apply(), header + NOTES + "\n## [1.1.0]" + rest)
+
+    def test_starts_a_changelog_when_the_target_has_none(self):
+        text = self.apply()
+        self.assertTrue(text.startswith("# Changelog\n"))
+        self.assertTrue(text.endswith("\n\n" + NOTES))
+
+    def test_replaces_a_link_instead_of_following_it(self):
+        self.release()
+        outside = self.tmp / "outside"
+        outside.write_text("keep\n")
+        (self.work / "CHANGELOG.md").unlink()
+        (self.work / "CHANGELOG.md").symlink_to(outside)
+        self.apply()
+        self.assertEqual(outside.read_text(), "keep\n")
+
+    def test_refuses_notes_that_are_not_one_section_for_the_version(self):
+        self.release()
+        for text in (NOTES.replace("1.2.0", "1.3.0"), "- c\n", "x\n" + NOTES, NOTES + LOG,
+                     NOTES.replace("2026-01-03", "today"), NOTES + "\n## [Unreleased]\n"):
+            with self.subTest(text=text):
+                self.notes.write_text(text)
+                self.assertEqual(self.apply(code=1), LOG)
+                self.assertIn("::error::", self.log)
+
+    def test_refuses_a_version_that_is_not_newer(self):
+        self.release(LOG.replace("1.1.0", "1.10.0"))
+        for version in ("1.10.0", "1.9.0", "1.0.0"):
+            with self.subTest(version=version):
+                self.notes.write_text(NOTES.replace("1.2.0", version))
+                self.apply(code=1, version="v" + version)
+
+    def test_refuses_a_version_that_is_already_tagged(self):
+        self.git("tag", "v1.2.0")
+        self.run_script("apply-changelog.sh", code=1, VERSION="v1.2.0", NOTES_FILE=str(self.notes))
+
+
+class CheckRelease(Repo):
+    def check(self, code, version="v1.1.0", notes="\n### Added\n\n- b\n\n"):
+        (self.work / "CHANGELOG.md").write_text(LOG)
+        path = self.tmp / "notes.md"
+        path.write_text(notes)
+        self.run_script("check-release.sh", code=code, VERSION=version, NOTES_FILE=str(path),
+                        RUNNER_TEMP=str(self.tmp))
+
+    def test_accepts_what_the_changelog_says(self):
+        self.check(0)
+
+    def test_refuses_another_version_or_other_notes(self):
+        self.check(1, version="v1.0.0")
+        self.assertIn("::error::", self.log)
+        self.check(1, notes="\n### Added\n\n- tampered\n\n")
+        self.assertIn("::error::", self.log)
 
 
 class PublishPr(Repo):
@@ -283,9 +422,6 @@ class PublishPr(Repo):
         self.assertEqual(len(self.calls("pr", "create")), 1)
 
 
-LOG = "# Changelog\n\n## [1.1.0] - 2026-01-02\n\n### Added\n\n- b\n\n## [1.0.0] - 2026-01-01\n\n- a\n"
-
-
 class ResolveVersion(Repo):
     def test_reads_the_top_section(self):
         (self.work / "CHANGELOG.md").write_text(LOG)
@@ -315,10 +451,75 @@ class CreateTag(Repo):
         self.assertIn("BEGIN SSH SIGNATURE", self.git("cat-file", "tag", "v1.1.0"))
         self.assertEqual(self.remote("refs/tags/v1.1.0"), self.git("rev-parse", "v1.1.0"))
 
-    def test_keeps_an_existing_tag(self):
-        before = self.remote("refs/tags/v1.0.0")
+    def released(self):
+        self.commit("chore: update changelog for v1.1.0", CHANGELOG_md=LOG)
+        return self.merge_to_main()
+
+    def tag(self, *args):
+        self.git("tag", "-f", *args)
+        self.git("push", "-q", "origin", "v1.1.0")
+        self.git("tag", "-d", "v1.1.0")
+        return self.remote("refs/tags/v1.1.0")
+
+    def accept(self, line):
+        (self.work / ".github").mkdir(exist_ok=True)
+        (self.work / ".github/release-accepted-tags").write_text(line + "\n")
+
+    def check_existing(self, before, code):
+        self.run_script("create-tag.sh", code=code, VERSION="v1.1.0")
+        self.assertEqual(self.remote("refs/tags/v1.1.0"), before)
+
+    def test_keeps_an_existing_tag_that_matches_and_verifies(self):
+        merge = self.released()
+        self.check_existing(self.tag("-s", "v1.1.0", "-m", "x", merge), 0)
+        self.assertIn("already exists", self.log)
+
+    def test_refuses_an_existing_signed_tag_on_another_commit(self):
+        self.released()
+        self.check_existing(self.tag("-s", "v1.1.0", "-m", "x", "v1.0.0"), 1)
+        self.assertIn("::error::", self.log)
+
+    def test_refuses_an_existing_tag_without_a_signature(self):
+        merge = self.released()
+        for args in (("v1.1.0", merge), ("-a", "v1.1.0", "-m", "x", merge)):
+            with self.subTest(args=args):
+                self.check_existing(self.tag(*args), 1)
+                self.assertIn("::error::", self.log)
+                self.git("push", "-q", "origin", ":refs/tags/v1.1.0")
+
+    def test_refuses_an_existing_tag_signed_by_another_key(self):
+        merge = self.released()
+        other = str(self.tmp / "other")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", other], check=True)
+        self.git("-c", f"user.signingkey={other}", "tag", "-s", "v1.1.0", "-m", "x", merge)
+        self.git("push", "-q", "origin", "v1.1.0")
+        self.check_existing(self.remote("refs/tags/v1.1.0"), 1)
+
+    def test_keeps_an_unsigned_tag_accepted_by_name_and_full_sha(self):
+        self.released()
+        old = self.git("rev-parse", "v1.0.0")
+        before = self.tag("v1.1.0", "v1.0.0")
+        self.accept(f"v1.1.0 {old}")
+        self.check_existing(before, 0)
+
+    def test_an_accepted_tag_needs_no_changelog_section(self):
+        self.accept("v1.0.0 " + self.git("rev-parse", "v1.0.0"))
         self.run_script("create-tag.sh", VERSION="v1.0.0")
-        self.assertEqual(self.remote("refs/tags/v1.0.0"), before)
+
+    def test_refuses_a_tag_that_differs_from_the_accepted_one(self):
+        merge = self.released()
+        old = self.git("rev-parse", "v1.0.0")
+        before = self.tag("v1.1.0", "v1.0.0")
+        for line in (f"v1.1.0 {merge}", f"v1.1.0 {old[:12]}", f"v1.0.0 {old}", f"v1x1.0 {old}", "v1.1.0", ""):
+            with self.subTest(line=line):
+                self.accept(line)
+                self.check_existing(before, 1)
+
+    def test_fails_when_the_remote_cannot_be_read(self):
+        self.released()
+        self.git("remote", "set-url", "origin", str(self.tmp / "missing"))
+        self.run_script("create-tag.sh", code=128, VERSION="v1.1.0")
+        self.assertEqual(self.git("tag", "-l", "v1.1.0"), "")
 
     def test_a_rerun_finishes_after_the_push_was_refused(self):
         self.commit("chore: update changelog for v1.1.0", CHANGELOG_md=LOG)
@@ -426,7 +627,7 @@ class SyncBack(Repo):
 class InstallGitCliff(Repo):
     def install(self, code):
         curl = self.tmp / "bin/curl"
-        curl.write_text('#!/bin/sh\nfor last; do :; done\necho tampered > "$last"\n')
+        curl.write_text('#!/bin/sh\nfor last; do :; done\nmkdir -p t\necho tampered > t/git-cliff\ntar -czf "$last" t\n')
         curl.chmod(0o755)
         path = self.tmp / "path"
         path.write_text("")
@@ -436,6 +637,7 @@ class InstallGitCliff(Repo):
     def test_refuses_an_archive_with_another_checksum(self):
         self.assertEqual(self.install(code=1), "")
         self.assertIn("FAILED", self.log)
+        self.assertFalse((self.tmp / "t").exists())
 
 
 @unittest.skipUnless(shutil.which("git-cliff") or os.environ.get("CI"), "git-cliff is not installed")
@@ -459,9 +661,15 @@ class Cliff(Repo):
         self.run_script("check-source.sh")
         branch = self.run_script("create-branch.sh")["branch_name"]
         version = self.run_script("determine-version.sh", RAW_VERSION=self.bumped())["version"]
-        self.run_script("reset-changelog.sh")
         notes = self.tmp / "notes.md"
-        self.run_script("write-changelog.sh", VERSION=version, NOTES_FILE=str(notes))
+        self.run_script("write-notes.sh", VERSION=version, NOTES_FILE=str(notes))
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        artifact = {"ARTIFACT_DIR": str(self.tmp / "artifact")}
+        shutil.rmtree(self.tmp / "artifact", ignore_errors=True)
+        self.run_script("save-artifact.sh", VERSION=version, NOTES_FILE=str(notes), **artifact)
+        self.assertEqual(self.run_script("load-artifact.sh", **artifact), {"version": version})
+        notes = self.tmp / "artifact/notes.md"
+        self.run_script("apply-changelog.sh", VERSION=version, NOTES_FILE=str(notes))
         self.assertIn(notes.read_text().strip(), (self.work / "CHANGELOG.md").read_text())
         self.assertNotIn("# Changelog", notes.read_text())
         self.run_script("publish-pr.sh", VERSION=version, BRANCH_NAME=branch, NOTES_FILE=str(notes))
