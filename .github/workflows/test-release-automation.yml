@@ -1,0 +1,25 @@
+name: Test release automation
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - master
+  push:
+    branches:
+      - develop
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test release automation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run scripts/test-master-source-guard.sh
+        run: bash scripts/test-master-source-guard.sh
