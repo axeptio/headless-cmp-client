@@ -50,7 +50,8 @@ Two workflows prepare and publish each release. A person reviews and merges ever
 - **`develop` is behind `master`:** the run fails. Merge the sync-back pull request, then run it again.
 - **The last release has no tag:** the run fails. Run `auto-release.yml` by hand, then run it again.
 - **`develop` moves during the run:** the run fails, because the release would not match the notes. Run it again.
-- **The tag already exists:** the run continues only if the tag is on the release commit and has the bot's signature. Otherwise it fails and publishes nothing. `create-release-pr.yml` also fails if the next version already has a tag: find out who created it. `.github/release-accepted-tags` lists the only exception, `v0.2.0`, by its full commit SHA.
+- **The tag already exists:** the run continues only if the tag is on the release commit and has the bot's signature. Otherwise it fails and publishes nothing. `.github/release-accepted-tags` lists the only exception, `v0.2.0`, by its full commit SHA.
+- **A version tag that no release created:** `create-release-pr.yml` fails, because the tag would hide changes from the changelog. Find out who created it, then delete it.
 - **Turn it off:** delete `.github/release-automation-enabled` on `master`. Both workflows then do nothing.
 
 Each workflow has three jobs, so the code that prepares a release never runs next to a secret.
