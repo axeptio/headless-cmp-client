@@ -53,6 +53,27 @@ else
   errors << 'auto-release.yml is missing'
 end
 
+sha = '${{ github.sha }}'
+scripts = '.github/scripts/release/'
+{
+  'create-release-pr.yml' => [[['develop', nil], [sha, '.automation']], ".automation/#{scripts}", 'must check out develop at the root and github.sha in .automation'],
+  'auto-release.yml' => [[[sha, nil]], scripts, 'must check out github.sha only']
+}.each do |name, (checkouts, prefix, message)|
+  jobs = (flows[name] || { 'jobs' => {} })['jobs'].select { |_, job| secret.(job) }
+  errors << "#{name}: no job uses the bot secrets" if jobs.empty?
+  jobs.each do |id, job|
+    used = job['steps'].select { |s| s['uses'] }
+    found = used.select { |s| s['uses'].start_with?('actions/checkout@') }.map { |s| s['with'].values_at('ref', 'path') }
+    errors << "#{name}/#{id}: #{message}" if found != checkouts
+    other = used.map { |s| s['uses'].split('@').first } - %w[actions/checkout crazy-max/ghaction-import-gpg]
+    errors << "#{name}/#{id}: uses an action that is not allowed with bot secrets: #{other.join(', ')}" if other.any?
+    job['steps'].each do |s|
+      next if s['run'].nil? || s['run'] =~ /\A#{Regexp.escape(prefix)}[a-z-]+\.sh\z/
+      errors << "#{name}/#{id}/#{s['name']}: runs code from outside the reviewed scripts"
+    end
+  end
+end
+
 errors.each { |e| puts "FAIL: #{e}" }
 exit 1 if errors.any?
 puts "OK: #{flows.size} workflows follow the release security rules."

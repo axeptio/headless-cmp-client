@@ -10,7 +10,6 @@ from datetime import datetime, timezone
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-CLIFF = ROOT / "cliff.toml"
 
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys
@@ -424,18 +423,25 @@ class SyncBack(Repo):
         self.assertEqual(self.calls("pr", "create"), [])
 
 
+class InstallGitCliff(Repo):
+    def install(self, code):
+        curl = self.tmp / "bin/curl"
+        curl.write_text('#!/bin/sh\nfor last; do :; done\necho tampered > "$last"\n')
+        curl.chmod(0o755)
+        path = self.tmp / "path"
+        path.write_text("")
+        self.run_script("install-git-cliff.sh", code=code, RUNNER_TEMP=str(self.tmp), GITHUB_PATH=str(path))
+        return path.read_text()
+
+    def test_refuses_an_archive_with_another_checksum(self):
+        self.assertEqual(self.install(code=1), "")
+        self.assertIn("FAILED", self.log)
+
+
 @unittest.skipUnless(shutil.which("git-cliff") or os.environ.get("CI"), "git-cliff is not installed")
 class Cliff(Repo):
-    def cliff(self, *args, output=None):
-        out = output or self.tmp / "out"
-        r = subprocess.run(["git-cliff", "--config", str(CLIFF), *args], cwd=self.work, capture_output=True,
-                           text=True, env={**self.env, "GIT_CLIFF_OUTPUT": str(out)})
-        self.assertEqual(r.returncode, 0, r.stderr)
-        return pathlib.Path(out).read_text()
-
     def bumped(self):
-        releases = json.loads(self.cliff("--bump", "--unreleased", "--context"))
-        return releases[0]["version"] if releases else ""
+        return self.run_script("next-version.sh")["version"]
 
     def test_bump_per_commit_type(self):
         cases = {"feat: a": "v1.1.0", "feat(x)!: a": "v2.0.0", "fix: a": "v1.0.1", "docs: a": "v1.0.1",
@@ -454,9 +460,10 @@ class Cliff(Repo):
         branch = self.run_script("create-branch.sh")["branch_name"]
         version = self.run_script("determine-version.sh", RAW_VERSION=self.bumped())["version"]
         self.run_script("reset-changelog.sh")
-        self.cliff("--unreleased", "--tag", version, "--prepend", "CHANGELOG.md")
         notes = self.tmp / "notes.md"
-        self.cliff("--unreleased", "--tag", version, "--strip", "header", output=notes)
+        self.run_script("write-changelog.sh", VERSION=version, NOTES_FILE=str(notes))
+        self.assertIn(notes.read_text().strip(), (self.work / "CHANGELOG.md").read_text())
+        self.assertNotIn("# Changelog", notes.read_text())
         self.run_script("publish-pr.sh", VERSION=version, BRANCH_NAME=branch, NOTES_FILE=str(notes))
         return branch, version
 

@@ -47,6 +47,13 @@ expect 'without a master ref condition' $auto "t.sub!(\"$ref && needs\", \"alway
 expect 'without a master ref condition' $auto "t.sub!(\"$ref && needs\", \"!($ref) && needs\")"
 expect 'uses secrets on pull_request' check-doc-versions.yml 't.sub!("run: bash scripts/check-doc-versions.sh", "run: bash scripts/check-doc-versions.sh\n        env:\n          ALL: ${{ toJSON(secrets) }}")'
 expect 'extra.yaml: uses secrets on pull_request' master-source-guard.yml 'File.write("extra.yaml", "on: pull_request\njobs:\n  a:\n    steps:\n      - run: x\n        env:\n          T: ${{ secrets.BOT_GITHUB_TOKEN }}\n"); t << "\n"'
+expect 'must check out develop at the root and github.sha in .automation' $release 't.sub!("ref: ${{ github.sha }}", "ref: develop")'
+expect 'must check out develop at the root and github.sha in .automation' $release 't.sub!("path: .automation", "path: .tools")'
+expect 'must check out github.sha only' $auto 't.sub!("ref: ${{ github.sha }}", "ref: develop")'
+expect 'runs code from outside the reviewed scripts' $release 't.sub!("run: .automation/.github/scripts/release/check-source.sh", "run: .github/scripts/release/check-source.sh")'
+expect 'runs code from outside the reviewed scripts' $release 't.sub!("run: .automation/.github/scripts/release/check-source.sh", "run: .automation/.github/scripts/release/check-source.sh && npm ci")'
+expect 'runs code from outside the reviewed scripts' $auto 't.sub!("run: .github/scripts/release/create-tag.sh", "run: npm ci")'
+expect 'uses an action that is not allowed with bot secrets' $release 't.sub!(/uses: crazy-max\/ghaction-import-gpg/, "uses: orhun/git-cliff-action")'
 
 printf '\n%d case(s), %d failed.\n' "$n" "$failures"
 [ "$failures" -eq 0 ]
