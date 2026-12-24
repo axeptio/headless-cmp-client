@@ -38,9 +38,16 @@ versions() {
   '
 }
 
+mkdir "$work/bin"
+for tool in npm npx node; do
+  printf '#!/bin/sh\ntouch "%s"\n' "$work/ran-$tool" > "$work/bin/$tool"
+  chmod +x "$work/bin/$tool"
+done
+
 new_repo
-VERSION=v9.8.7 bash "$here/bump-version.sh" >/dev/null 2>&1
+PATH="$work/bin:$PATH" VERSION=v9.8.7 bash "$here/bump-version.sh" >/dev/null 2>&1
 check 'exit code' 0 $?
+check 'npm and node never run next to the credentials' '' "$(cd "$work" && find . -name "ran-*" | sort)"
 check 'package.json and both lock fields' '9.8.7 9.8.7 9.8.7' "$(versions)"
 check 'staged files' 'package-lock.json package.json' "$(git diff --cached --name-only | sort | xargs)"
 check 'three changed lines' 3 "$(git diff --cached --numstat | awk '{ s += $1 } END { print s }')"
@@ -56,5 +63,20 @@ for bad in '' 9.8.7 v9.8 'v9.8.7;id' v9.8.7-rc.1; do
   check "rejects \"$bad\"" 1 $?
   check "leaves files alone for \"$bad\"" "$before" "$(versions)"
 done
+
+for file in package.json package-lock.json; do
+  new_repo
+  cp "$file" "$work/outside"
+  rm "$file" && ln -s "$work/outside" "$file"
+  VERSION=v9.8.7 bash "$here/bump-version.sh" >/dev/null 2>&1
+  check "refuses a linked $file" 1 $?
+  check "leaves the target of a linked $file alone" 0 "$(grep -c '9\.8\.7' "$work/outside")"
+done
+
+new_repo
+echo '[]' > package-lock.json
+VERSION=v9.8.7 bash "$here/bump-version.sh" >/dev/null 2>&1
+check 'refuses an unexpected lock file' 1 "$(( $? != 0 ))"
+check 'changes nothing when the lock file is unexpected' 0 "$(grep -c '9\.8\.7' package.json)"
 
 [ "$failures" -eq 0 ]
