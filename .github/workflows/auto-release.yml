@@ -1,0 +1,93 @@
+name: Auto release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_BRANCH: develop
+  TARGET_BRANCH: master
+
+jobs:
+  gate:
+    name: Check release-automation-enabled
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check the gate file
+        id: check
+        run: |
+          if [ -f .github/release-automation-enabled ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::.github/release-automation-enabled is missing. Release automation is off."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    name: Tag, publish and sync back
+    needs: gate
+    if: github.ref == 'refs/heads/master' && needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Authenticate git
+        env:
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+        run: .github/scripts/release/git-auth.sh
+
+      - name: Read the version and notes from the changelog
+        id: version
+        env:
+          NOTES_FILE: ${{ runner.temp }}/notes.md
+        run: .github/scripts/release/resolve-version.sh
+
+      - name: Import the GPG key
+        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
+        with:
+          gpg_private_key: ${{ secrets.BOT_GPG_PRIVATE_KEY }}
+          git_user_signingkey: true
+          git_tag_gpgsign: true
+          git_config_global: true
+          git_committer_name: axeptio-bot
+          git_committer_email: ${{ secrets.BOT_EMAIL }}
+
+      - name: Create the signed tag
+        env:
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/scripts/release/create-tag.sh
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES_FILE: ${{ runner.temp }}/notes.md
+        run: .github/scripts/release/publish-release.sh
+
+      - name: Open or update the sync-back PR
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ASSIGNEES: rq-axeptio
+        run: .github/scripts/release/sync-back.sh

@@ -1,0 +1,150 @@
+name: Create release PR
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: create-release-pr
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_BRANCH: develop
+  TARGET_BRANCH: master
+
+jobs:
+  gate:
+    name: Check release-automation-enabled
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check the gate file
+        id: check
+        run: |
+          if [ -f .github/release-automation-enabled ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::.github/release-automation-enabled is missing. Release automation is off."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  create-pr:
+    name: Create release PR
+    needs: gate
+    if: github.ref == 'refs/heads/master' && needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out develop
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: develop
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the scripts of this workflow's commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: .automation
+          persist-credentials: false
+
+      - name: Authenticate git
+        env:
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+        run: .automation/.github/scripts/release/git-auth.sh
+
+      - name: Check that develop can be released
+        id: source
+        env:
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+        run: .automation/.github/scripts/release/check-source.sh
+
+      - name: Create the release branch
+        if: steps.source.outputs.has_changes == 'true'
+        id: branch
+        env:
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+        run: .automation/.github/scripts/release/create-branch.sh
+
+      - name: Compute the next version
+        if: steps.source.outputs.has_changes == 'true'
+        id: cliff
+        uses: orhun/git-cliff-action@c93ef52f3d0ddcdcc9bd5447d98d458a11cd4f72 # v4.7.1
+        with:
+          version: v2.13.1
+          config: .automation/cliff.toml
+          args: --bump --unreleased
+        env:
+          OUTPUT: ${{ runner.temp }}/probe.md
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Check the version
+        if: steps.source.outputs.has_changes == 'true'
+        id: version
+        env:
+          RAW_VERSION: ${{ steps.cliff.outputs.version }}
+        run: .automation/.github/scripts/release/determine-version.sh
+
+      - name: Reset the changelog to master
+        if: steps.version.outputs.skip == 'false'
+        run: .automation/.github/scripts/release/reset-changelog.sh
+
+      - name: Add the new changelog section
+        if: steps.version.outputs.skip == 'false'
+        uses: orhun/git-cliff-action@c93ef52f3d0ddcdcc9bd5447d98d458a11cd4f72 # v4.7.1
+        with:
+          version: v2.13.1
+          config: .automation/cliff.toml
+          args: --unreleased --tag ${{ steps.version.outputs.version }} --prepend CHANGELOG.md
+        env:
+          OUTPUT: ${{ runner.temp }}/section.md
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Write the PR notes
+        if: steps.version.outputs.skip == 'false'
+        uses: orhun/git-cliff-action@c93ef52f3d0ddcdcc9bd5447d98d458a11cd4f72 # v4.7.1
+        with:
+          version: v2.13.1
+          config: .automation/cliff.toml
+          args: --unreleased --tag ${{ steps.version.outputs.version }} --strip header
+        env:
+          OUTPUT: ${{ runner.temp }}/notes.md
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Bump the package version
+        if: steps.version.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .automation/.github/scripts/release/bump-version.sh
+
+      - name: Import the GPG key
+        if: steps.version.outputs.skip == 'false'
+        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
+        with:
+          gpg_private_key: ${{ secrets.BOT_GPG_PRIVATE_KEY }}
+          git_user_signingkey: true
+          git_commit_gpgsign: true
+          git_config_global: true
+          git_committer_name: axeptio-bot
+          git_committer_email: ${{ secrets.BOT_EMAIL }}
+
+      - name: Push the branch and open or update the PR
+        if: steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BRANCH_NAME: ${{ steps.branch.outputs.branch_name }}
+          NOTES_FILE: ${{ runner.temp }}/notes.md
+          ASSIGNEES: rq-axeptio,Eleonora-iannone,annam-externe
+          REVIEWERS: rq-axeptio
+        run: .automation/.github/scripts/release/publish-pr.sh
