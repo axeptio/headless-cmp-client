@@ -5,18 +5,14 @@ set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-failures=0
 n=0
 
-expect() {
-  local reason="$1" file="$2" edit="$3" dir out status
-  n=$((n + 1))
-  dir="$work/$n"
+check() {
+  local reason="$1" file="$2" edit="$3" dir="$4" out status
   mkdir -p "$dir/.github"
   cp -R "$root/.github/workflows" "$root/.github/scripts" "$dir/.github/"
   if ! (cd "$dir/.github/workflows" && FILE="$file" ruby -e "s = File.read(ENV['FILE']); t = s.dup; $edit; abort 'edit changed nothing' if s == t && File.exist?(ENV['FILE']); File.write(ENV['FILE'], t) if File.exist?(ENV['FILE'])"); then
     printf 'FAIL %s (edit failed)\n' "$reason"
-    failures=$((failures + 1))
     return
   fi
   out="$(bash "$root/scripts/test-workflow-rules.sh" "$dir")"
@@ -25,8 +21,13 @@ expect() {
     printf 'ok   %s: %s\n' "$file" "$reason"
   else
     printf 'FAIL %s: want "%s", exit %d\n%s\n' "$file" "$reason" "$status" "$out"
-    failures=$((failures + 1))
   fi
+}
+
+expect() {
+  n=$((n + 1))
+  check "$@" "$work/$n" > "$work/$n.log" 2>&1 &
+  [ $((n % 6)) -ne 0 ] || wait
 }
 
 auto='auto-release.yml'
@@ -66,5 +67,11 @@ expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("gi
 expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("gh pr create", "GH_DEBUG=api gh pr create")'
 expect 'auto-release.yml: can print the token in the public logs' $auto 't.sub!("  SOURCE_BRANCH: develop", "  GH_DEBUG: api\n  SOURCE_BRANCH: develop")'
 
+wait
+failures=0
+for i in $(seq 1 "$n"); do
+  cat "$work/$i.log"
+  grep -q '^ok ' "$work/$i.log" || failures=$((failures + 1))
+done
 printf '\n%d case(s), %d failed.\n' "$n" "$failures"
 [ "$failures" -eq 0 ]
