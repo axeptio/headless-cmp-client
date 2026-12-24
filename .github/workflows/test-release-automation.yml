@@ -1,0 +1,37 @@
+name: Test release automation
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - master
+  push:
+    branches:
+      - develop
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test release automation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run scripts/test-master-source-guard.sh
+        run: bash scripts/test-master-source-guard.sh
+      - name: Run .github/scripts/release/test-bump-version.sh
+        run: bash .github/scripts/release/test-bump-version.sh
+      - name: Run scripts/test-workflow-rules.sh
+        run: bash scripts/test-workflow-rules.sh
+      - name: Run scripts/test-workflow-rules-cases.sh
+        run: bash scripts/test-workflow-rules-cases.sh
+      - name: Install git-cliff
+        run: .github/scripts/release/install-git-cliff.sh
+      - name: Run the release script tests
+        run: python3 -m unittest discover -s .github/scripts/release
+      - name: Run scripts/test-changelog-rules.sh
+        run: bash scripts/test-changelog-rules.sh

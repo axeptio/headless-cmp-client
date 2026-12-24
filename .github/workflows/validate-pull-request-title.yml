@@ -106,6 +106,7 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           TICKET_PREFIXES: 'SUP|ENG|DAT|ADM|CYB|QUA|CUS|DES|MSK'
+          RELEASE_BOT_LOGIN: ${{ vars.RELEASE_APP_BOT_LOGIN }}
         with:
           github-token: ${{ github.token }}
           script: |
@@ -115,8 +116,18 @@ jobs:
               return;
             }
 
-            if (pr.user?.login === 'axeptio-bot') {
-              core.info('PR authored by axeptio-bot — skipping ticket ID requirement.');
+            const releaseBot = process.env.RELEASE_BOT_LOGIN || '';
+            const date = '\\d{4}-\\d{2}-\\d{2}';
+            const releaseBranches = { master: `^release/${date}$`, develop: `^sync/master-to-develop-${date}$` };
+            const releaseBranch = releaseBranches[pr.base?.ref];
+            if (
+              releaseBot.endsWith('[bot]') &&
+              pr.user?.type === 'Bot' &&
+              pr.user?.login === releaseBot &&
+              pr.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}` &&
+              releaseBranch && new RegExp(releaseBranch).test(pr.head?.ref || '')
+            ) {
+              core.info('Release or sync-back PR from the release App: no ticket ID needed.');
               return;
             }
 
