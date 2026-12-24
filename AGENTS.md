@@ -17,7 +17,7 @@ This repository is public: anyone can read the workflows and the run logs, and o
 - The `build` job has no secret. `publish` validates its artifact before use and never executes it.
 - Never print, trace or store a token or a key. Pin every action by SHA.
 - `scripts/test-workflow-rules.sh` enforces these rules. When you add a rule, add a case that breaks it to `scripts/test-workflow-rules-cases.sh`.
-- The scripts in `.github/scripts/release/` are shared with axeptio-skills. Only `bump-version.sh`, `test-bump-version.sh`, `test_install.py` and `.github/release-accepted-tags` are specific to this repository.
+- The scripts in `.github/scripts/release/` are shared with axeptio-skills. Only `bump-version.sh`, `test-bump-version.sh`, `test_install.py`, `test_pr_title.py` and `.github/release-accepted-tags` are specific to this repository.
 
 ## Non-Interactive Shell Commands
 
