@@ -70,3 +70,5 @@ The `release` environment accepts runs from `master` only. An administrator sets
 | `RELEASE_APP_PRIVATE_KEY` | Secret   | Private key of the GitHub App                                                          |
 | `RELEASE_GPG_PRIVATE_KEY` | Secret   | The bot's signing key, without a passphrase. Its only email is `RELEASE_BOT_EMAIL`     |
 | `RELEASE_BOT_EMAIL`       | Variable | Email of the bot                                                                       |
+
+One more value is a repository variable, because the pull request title check runs outside the environment: `RELEASE_APP_BOT_LOGIN`, the login of the GitHub App, `<app-name>[bot]`. With it, the release and sync-back pull requests of the App need no ticket ID. Without it, the title check fails on them.
