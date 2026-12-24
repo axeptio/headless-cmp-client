@@ -29,7 +29,23 @@ Each iOS SDK, Android SDK or mobile API release bumps the guide in the same rele
 
 1. Update the guide pages for the new behaviour. State a minimum version where it matters, such as "since 1.5.0". Do not write which version production runs today.
 2. Run `scripts/check-doc-versions.sh`. CI runs it on every pull request to `develop` and to `master`.
-3. Merge the pull request into `develop`, then open the release pull request from `develop` to `master`.
-4. After the release pull request is merged, create the tag `vX.Y.Z` on its merge commit on `master`, never on a commit on `develop`. Then open a `hotfix/<name>` pull request into `master` that adds a row to the guide-ref table at the top of this page, with that tag as the guide ref. Add the row only once the tag exists: the script fails if a ref in the table does not exist.
-5. After the hotfix is merged, open a pull request from `master` into `develop` and merge it with a merge commit, so `develop` has the new row.
-6. Pin axeptio-skills to the release tag (`guide_ref` in its `checks.json`).
+3. Merge the pull request into `develop`.
+4. Review and merge the release pull request, `chore(release): vX.Y.Z`. See [Release automation](#release-automation).
+5. Check that the tag `vX.Y.Z` is on the release merge commit on `master`. Then open a `hotfix/<name>` pull request into `master` that adds a row to the guide-ref table at the top of this page, with that tag as the guide ref. Add the row only once the tag exists: the script fails if a ref in the table does not exist. Name the commit `docs(compatibility): add the vX.Y.Z row`: the changelog skips that subject, so the row does not start another release.
+6. Merge the sync-back pull request, `chore: sync master into develop after vX.Y.Z`, so `develop` has the tag and the new row.
+7. Pin axeptio-skills to the release tag (`guide_ref` in its `checks.json`).
+
+## Release automation
+
+Two workflows prepare and publish each release. A person reviews and merges every pull request.
+
+| Workflow                | Runs                                                 | Does                                                                                                    |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `create-release-pr.yml` | Every Monday at 08:00 UTC, or by hand from `master`  | Opens a pull request from `release/YYYY-MM-DD` into `master`, with the changelog and the version bump   |
+| `auto-release.yml`      | On every push to `master`, or by hand from `master`  | Creates the signed tag and the GitHub Release, then opens the sync-back pull request into `develop`     |
+
+- **Merge method:** merge the release and sync-back pull requests with a merge commit. A squash or a rebase breaks the history that the next release reads.
+- **Version:** it comes from the commits since the last tag. A `feat` bumps the minor version, a breaking change the major version, and the other listed types the patch version. `ci`, `test` and `style` commits alone do not start a release.
+- **Late fix:** merge it into `develop`, then run `create-release-pr.yml` again on the same day. The open pull request is updated. On another day, a new pull request opens and the run names the older one: close it.
+- **`develop` is behind `master`:** the run fails. Merge the sync-back pull request, then run it again.
+- **Turn it off:** delete `.github/release-automation-enabled` on `master`. Both workflows then do nothing.
