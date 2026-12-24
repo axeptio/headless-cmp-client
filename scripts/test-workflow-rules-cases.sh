@@ -106,6 +106,21 @@ expect 'the signing key must stay in memory' $auto 't.sub!("/dev/shm/release-gnu
 expect 'the signing key must always be removed last' $release 't.sub!("        if: always()\n", "")'
 expect 'a step before the last one is conditional' $auto 'pub(t, "        id: artifact\n", "        id: artifact\n        if: false\n")'
 
+tag='        env:\n          GIT_AUTH_TOKEN'
+expect 'publish/Create or check the signed tag: variable not allowed: BASH_ENV' $auto "t.sub!(\"$tag\", \"        env:\n          BASH_ENV: ./docs/x.sh\n          GIT_AUTH_TOKEN\")"
+expect 'publish/Create a token for this repository: variable not allowed: NODE_OPTIONS' $auto 't.sub!("        id: token\n", "        id: token\n        env:\n          NODE_OPTIONS: --require ./docs/x.js\n")'
+expect 'publish/Check that develop can still be released: variable not allowed: PATH' $release 't.sub!("can still be released\n", "can still be released\n        env:\n          PATH: ./docs\n")'
+expect 'publish/job: variable not allowed: BASH_ENV' $release 't.sub!("      GNUPGHOME:", "      BASH_ENV: ./docs/x.sh\n      GNUPGHOME:")'
+expect 'publish/workflow: variable not allowed: BASH_ENV' $auto 't.sub!("  SOURCE_BRANCH:", "  BASH_ENV: ./docs/x.sh\n  SOURCE_BRANCH:")'
+expect 'publish/workflow: variable not allowed: NODE_OPTIONS' $release 't.sub!("  SOURCE_BRANCH:", "  NODE_OPTIONS: --require ./docs/x.js\n  SOURCE_BRANCH:")'
+expect 'publish/workflow: variable not allowed: TARGET_BRANCH' $release 't.sub!("TARGET_BRANCH: master", "TARGET_BRANCH: develop")'
+expect 'publish/Publish the GitHub Release: variable not allowed: NOTES_FILE' $auto 'pub(t, /GH_TOKEN: .*\n.*\n +NOTES_FILE: .*/, "GH_TOKEN: ${{ steps.token.outputs.token }}\n          VERSION: ${{ steps.artifact.outputs.version }}\n          NOTES_FILE: README.md")'
+expect 'publish/Push the branch and open or update the PR: variable not allowed: ASSIGNEES' $release 't.sub!("ASSIGNEES: rq-axeptio", "ASSIGNEES: $(id) rq-axeptio")'
+recheck='can still be released\n'
+expect 'Check that develop can still be released: step option not allowed in a release job: continue-on-error' $release "t.sub!(\"$recheck\", \"${recheck}        continue-on-error: true\n\")"
+expect 'create-release-pr.yml/publish: a step before the last one is conditional' $release "t.sub!(\"$recheck\", \"${recheck}        if: needs.build.result != 'success'\n\")"
+expect 'create-release-pr.yml/publish: job option not allowed in a release job: continue-on-error' $release 'pub(t, "    environment: release\n", "    environment: release\n    continue-on-error: true\n")'
+
 push='../scripts/release/publish-pr.sh'
 expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euxo pipefail")'
 expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euo pipefail\nset -x")'

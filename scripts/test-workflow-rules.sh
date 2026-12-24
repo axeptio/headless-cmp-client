@@ -103,6 +103,22 @@ app_options = {
   'permission-contents' => 'write',
   'permission-pull-requests' => 'write'
 }
+people = /\A[\w-]+(,[\w-]+)*\z/
+variables = {
+  'SOURCE_BRANCH' => 'develop',
+  'TARGET_BRANCH' => 'master',
+  'GNUPGHOME' => '/dev/shm/release-gnupg',
+  'ARTIFACT_DIR' => artifact_dir,
+  'NOTES_FILE' => "#{artifact_dir}/notes.md",
+  'VERSION' => '${{ steps.artifact.outputs.version }}',
+  'BRANCH_NAME' => '${{ steps.branch.outputs.branch_name }}',
+  'GPG_PRIVATE_KEY' => '${{ secrets.RELEASE_GPG_PRIVATE_KEY }}',
+  'BOT_EMAIL' => '${{ vars.RELEASE_BOT_EMAIL }}',
+  'GIT_AUTH_TOKEN' => token,
+  'GH_TOKEN' => token,
+  'ASSIGNEES' => people,
+  'REVIEWERS' => people
+}
 credential = /\bsecrets\b|steps\.token\b|github\.token\b/
 {
   'create-release-pr.yml' => [
@@ -139,6 +155,11 @@ credential = /\bsecrets\b|steps\.token\b|github\.token\b/
 
   label = "#{name}/publish"
   steps = publish['steps']
+  scopes = { 'workflow' => flows[name]['env'], 'job' => publish['env'] }.to_a + steps.map { |s| [s['name'], s['env']] }
+  scopes.each do |scope, env|
+    bad = (env || {}).reject { |k, v| variables.key?(k) && variables[k] === v.to_s }.keys
+    errors << "#{label}/#{scope}: variable not allowed: #{bad.join(', ')}" if bad.any?
+  end
   script = ->(s) { s['run'].to_s[%r{([a-z-]+)\.sh\z}, 1] }
   errors << "#{label}: scripts must run in the reviewed order" if steps.map(&script).compact != sequence
   known = publish.to_s.scan(/\bsecrets\b[^ ,}]*/).uniq - %w[secrets.RELEASE_APP_PRIVATE_KEY secrets.RELEASE_GPG_PRIVATE_KEY]
