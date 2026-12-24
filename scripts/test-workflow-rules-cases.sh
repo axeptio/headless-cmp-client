@@ -45,7 +45,7 @@ expect 'no weekly schedule' $release 't.sub!("0 8 * * 1", "0 8 * * 2")'
 expect 'follows a branch' $auto 't.sub!("ref: ${{ github.sha }}", "ref: master")'
 expect 'without a master ref condition' $auto "t.sub!(\"$ref && needs\", \"$ref || needs\")"
 expect 'without a master ref condition' $auto "t.sub!(\"$ref && needs\", \"always() || $ref && needs\")"
-expect 'without a master ref condition' $auto "t.sub!(\"$ref && needs\", \"!($ref) && needs\")"
+expect 'without a master ref condition' $auto "t.sub!(\"$ref && needs.gate.outputs.enabled == 'true'\", \"\${{ !($ref) && needs.gate.outputs.enabled == 'true' }}\")"
 expect 'uses secrets on pull_request' check-doc-versions.yml 't.sub!("run: bash scripts/check-doc-versions.sh", "run: bash scripts/check-doc-versions.sh\n        env:\n          ALL: ${{ toJSON(secrets) }}")'
 expect 'extra.yaml: uses secrets on pull_request' master-source-guard.yml 'File.write("extra.yaml", "on: pull_request\njobs:\n  a:\n    steps:\n      - run: x\n        env:\n          T: ${{ secrets.BOT_GITHUB_TOKEN }}\n"); t << "\n"'
 expect 'must check out develop at the root and github.sha in .automation' $release 't.sub!("ref: ${{ github.sha }}", "ref: develop")'
@@ -59,6 +59,28 @@ expect 'uses an action that is not allowed with bot secrets' $release 't.sub!(/u
 expect 'auto-release.yml/release: uses secrets outside the release environment' $auto 't.sub!("    environment: release\n", "")'
 expect 'create-release-pr.yml/create-pr: uses secrets outside the release environment' $release 't.sub!("    environment: release\n", "")'
 expect 'uses secrets outside the release environment' $auto 't.sub!("environment: release\n", "environment: staging\n")'
+
+gate="needs.gate.outputs.enabled == 'true'"
+expect 'must run only on master with the gate on' $auto "t.sub!(\"$ref && $gate\", \"$ref\")"
+expect 'must run only on master with the gate on' $auto "t.sub!(\"$ref && $gate\", \"always() && $ref && $gate\")"
+expect 'must run only on master with the gate on' $auto "t.sub!(\"$ref && $gate\", \"$ref && $gate || github.actor == 'x'\")"
+expect 'uses pull_request_target' check-doc-versions.yml 't.sub!("  pull_request:", "  pull_request_target:")'
+expect 'uses secrets on a push outside master' $auto 't.sub!("branches: [master]", "branches: [master, develop]")'
+expect 'secrets in the workflow env' $auto 't.sub!("  SOURCE_BRANCH: develop", "  T: ${{ secrets.BOT_EMAIL }}\n  SOURCE_BRANCH: develop")'
+expect 'calls a reusable workflow' $auto 't << "\n  other:\n    uses: ./.github/workflows/x.yml\n    secrets: inherit\n"'
+expect 'auto-release.yml: no job uses the bot secrets' $auto 't.gsub!(/\$\{\{ secrets\.\w+ \}\}/, "x")'
+expect 'check-doc-versions.yml/check/actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683: checkout keeps credentials' check-doc-versions.yml 't.gsub!("persist-credentials: false", "persist-credentials: true"); t.sub!("fetch-depth: 0", "fetch-depth: 1")'
+expect 'has no read-only permissions' check-doc-versions.yml 't.sub!("permissions:\n  contents: read\n", "")'
+expect 'has no read-only permissions' check-doc-versions.yml 't.sub!("contents: read", "contents: write")'
+expect 'has no read-only permissions' check-doc-versions.yml 't.sub!("permissions:\n  contents: read\n", "permissions: write-all\n")'
+expect 'raises the job permissions' check-doc-versions.yml 't.sub!("    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n")'
+expect 'checkout option not allowed with bot secrets: repository' $auto 't.sub!("fetch-depth: 0", "fetch-depth: 0\n          repository: evil/fork")'
+expect 'step option not allowed with bot secrets: working-directory' $auto 't.sub!("run: .github/scripts/release/create-tag.sh", "working-directory: x\n        run: .github/scripts/release/create-tag.sh")'
+expect 'step option not allowed with bot secrets: shell' $auto 't.sub!("run: .github/scripts/release/create-tag.sh", "shell: ./x {0}\n        run: .github/scripts/release/create-tag.sh")'
+expect 'step option not allowed with bot secrets: continue-on-error' $auto 't.sub!("run: .github/scripts/release/create-tag.sh", "continue-on-error: true\n        run: .github/scripts/release/create-tag.sh")'
+expect 'job option not allowed with bot secrets: container' $auto 't.sub!("    environment: release\n", "    environment: release\n    container: evil/image\n")'
+expect 'job with bot secrets must run on ubuntu-latest' $auto 't.sub!("    runs-on: ubuntu-latest\n    environment", "    runs-on: self-hosted\n    environment")'
+expect 'sets workflow defaults' $auto 't.sub!("jobs:\n", "defaults:\n  run:\n    shell: ./x {0}\njobs:\n")'
 
 push='../scripts/release/publish-pr.sh'
 expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euxo pipefail")'

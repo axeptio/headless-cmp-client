@@ -25,6 +25,7 @@ jobs:
         with:
           # The compatibility check resolves the tags and commits named in docs/compatibility.md.
           fetch-depth: 0
+          persist-credentials: false
       - name: Run scripts/check-doc-versions.sh
         run: bash scripts/check-doc-versions.sh
       - name: Run scripts/test-check-doc-versions.sh
