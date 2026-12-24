@@ -82,6 +82,15 @@ class ImportKey(Repo):
         self.run_script("remove-key.sh")
         self.assertFalse(self.home.exists())
 
+    def test_removes_the_key_when_the_agent_cannot_be_stopped(self):
+        self.load(self.keys["bot@example.com"])
+        fake = self.tmp / "bin/gpgconf"
+        fake.write_text("#!/bin/sh\nexit 1\n")
+        fake.chmod(0o755)
+        self.run_script("remove-key.sh", code=1)
+        fake.unlink()
+        self.assertFalse(self.home.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

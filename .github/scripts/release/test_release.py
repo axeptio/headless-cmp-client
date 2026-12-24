@@ -203,6 +203,15 @@ class DetermineVersion(Repo):
                 self.assertEqual(self.run_script("determine-version.sh", RAW_VERSION=raw), {"skip": "true"})
                 self.assertIn("::notice::", self.log)
 
+    def test_a_tag_skips_the_release_only_if_it_is_the_last_one_released(self):
+        self.commit("chore: update changelog for v1.1.0", CHANGELOG_md=LOG)
+        self.merge_to_main()
+        self.git("tag", "v1.1.0")
+        self.git("tag", "v1.2.0", "v1.0.0")
+        self.assertEqual(self.run_script("determine-version.sh", RAW_VERSION="v1.1.0"), {"skip": "true"})
+        self.assertEqual(self.run_script("determine-version.sh", code=1, RAW_VERSION="v1.2.0"), {})
+        self.assertIn("::error::", self.log)
+
     def test_rejects_anything_else(self):
         for raw in ("1.1.0", "v1.1", "v1.1.0;id", "v1.1.0-rc.1"):
             with self.subTest(raw=raw):
