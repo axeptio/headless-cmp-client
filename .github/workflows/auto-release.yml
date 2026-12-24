@@ -43,10 +43,10 @@ jobs:
     if: github.ref == 'refs/heads/master' && needs.gate.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out master
+      - name: Check out the triggering commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: master
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 

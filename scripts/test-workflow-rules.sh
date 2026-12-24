@@ -44,6 +44,10 @@ else
 end
 if auto
   errors << 'auto-release.yml: does not run on a push to master' unless triggers.(auto).dig('push', 'branches') == ['master']
+  moving = auto['jobs'].values.flat_map { |j| j['steps'] }.select do |s|
+    s['uses'].to_s.start_with?('actions/checkout@') && ![nil, '${{ github.sha }}'].include?(s.dig('with', 'ref'))
+  end
+  errors << 'auto-release.yml: a checkout follows a branch, not the triggering commit' if moving.any?
 else
   errors << 'auto-release.yml is missing'
 end
