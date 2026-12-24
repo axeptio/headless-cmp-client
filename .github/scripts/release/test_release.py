@@ -172,19 +172,22 @@ class CheckSource(Repo):
         self.git("tag", "v1.1.0", "main")
         self.assertEqual(self.run_script("check-source.sh"), {"has_changes": "true"})
 
-    def test_refuses_a_version_tag_that_would_hide_changes(self):
+    def test_refuses_a_version_tag_outside_the_last_release(self):
         self.commit("chore: update changelog for v1.1.0", CHANGELOG_md=LOG)
         self.merge_to_main()
-        self.git("tag", "v1.1.0")
+        self.git("tag", "-a", "v1.1.0", "-m", "x")
         hotfix = self.commit("fix: hotfix")
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "develop")
         late = self.commit("fix: late")
         self.git("merge", "-q", "--no-ff", "main", "-m", "sync")
         head = self.commit("fix: a")
+        self.git("checkout", "-q", "--detach", "v1.0.0")
+        elsewhere = self.commit("fix: elsewhere")
+        self.git("checkout", "-q", "develop")
         self.assertEqual(self.run_script("check-source.sh"), {"has_changes": "true"})
         for tag, sha in (("v1.2.0", "HEAD~1"), ("v1.0.9", "HEAD"), ("v9.0.0", late), ("v1.2.0", hotfix),
-                         ("v1.2.0-rc.1", "HEAD"), ("v9.0.0", "v1.1.0")):
+                         ("v1.2.0-rc.1", "HEAD"), ("v9.0.0", "v1.1.0^{commit}"), ("v9.0.0", elsewhere)):
             with self.subTest(tag=tag, sha=sha):
                 self.git("tag", tag, sha)
                 self.assertEqual(self.run_script("check-source.sh", code=1), {})

@@ -21,11 +21,11 @@ if git cat-file -e "origin/$TARGET_BRANCH:CHANGELOG.md" 2>/dev/null; then
       echo "::error::Tag $last is not on $TARGET_BRANCH. Check who moved it."
       exit 1
     fi
-    newer="$(git tag --list 'v[0-9]*' --merged HEAD --no-merged "refs/tags/$last")"
+    other="$(git tag --list 'v[0-9]*' --no-merged "refs/tags/$last")"
     same="$(git tag --list 'v[0-9]*' --points-at "refs/tags/$last^{commit}")"
-    stray="$(printf '%s\n' "$newer" "$same" | awk -v last="$last" 'NF && $0 != last' | paste -sd ' ' -)"
+    stray="$(printf '%s\n' "$other" "$same" | awk -v last="$last" 'NF && $0 != last' | paste -sd ' ' -)"
     if [ -n "$stray" ]; then
-      echo "::error::Unexpected version tag: $stray. The last release is $last, so it would hide changes. Check who created it."
+      echo "::error::Unexpected version tag: $stray. It is not part of $last, the last release, and would change the next one. Check who created it."
       exit 1
     fi
   fi
