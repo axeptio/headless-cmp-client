@@ -6,4 +6,4 @@ if gh release view "$VERSION" > /dev/null 2>&1; then
   exit 0
 fi
 
-gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$NOTES_FILE" --latest
+gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$NOTES_FILE"

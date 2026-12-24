@@ -1,3 +1,4 @@
+import atexit
 import json
 import os
 import pathlib
@@ -56,7 +57,7 @@ class Repo(unittest.TestCase):
         (bindir / "gh").chmod(0o755)
         if Repo.template is None:
             holder = tempfile.TemporaryDirectory()
-            unittest.addModuleCleanup(holder.cleanup)
+            atexit.register(holder.cleanup)
             Repo.template = pathlib.Path(holder.name)
             subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", holder.name + "/key"], check=True)
         key = Repo.template / "key"
@@ -341,7 +342,7 @@ class PublishRelease(Repo):
         self.run_script("publish-release.sh", VERSION="v1.1.0", NOTES_FILE="notes.md")
         self.assertEqual(self.calls("release", "create"), [[
             "release", "create", "v1.1.0", "--verify-tag", "--title", "v1.1.0",
-            "--notes-file", "notes.md", "--latest"]])
+            "--notes-file", "notes.md"]])
 
     def test_keeps_an_existing_release(self):
         (self.state / "releases").write_text("v1.1.0")
@@ -369,6 +370,8 @@ class SyncBack(Repo):
         self.commit("fix: a")
         self.merge_to_main()
         self.sync(code=1, GH_FAIL="pr create")
+        shutil.rmtree(self.work)
+        subprocess.run(["git", "clone", "-q", str(self.tmp / "origin"), str(self.work)], env=self.env, check=True)
         self.sync()
         self.assertEqual(len(self.calls("pr", "create")), 2)
 
