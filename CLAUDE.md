@@ -102,6 +102,8 @@ python3 -m unittest discover -s .github/scripts/release   # needs git-cliff, jq 
 bash .github/scripts/release/test-bump-version.sh
 bash scripts/test-master-source-guard.sh
 bash scripts/test-workflow-rules.sh
+bash scripts/test-workflow-rules-cases.sh
+bash scripts/test-changelog-rules.sh                     # needs git-cliff and jq
 ```
 
 ## Key Implementation Requirements

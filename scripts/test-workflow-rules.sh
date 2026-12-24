@@ -5,9 +5,10 @@ root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 ruby -ryaml - "$root" <<'RUBY'
 root = ARGV[0]
 errors = []
-flows = Dir["#{root}/.github/workflows/*.yml"].sort.to_h { |f| [File.basename(f), YAML.load_file(f)] }
+flows = Dir["#{root}/.github/workflows/*.{yml,yaml}"].sort.to_h { |f| [File.basename(f), YAML.load_file(f)] }
 triggers = ->(w) { t = w[true]; t.is_a?(Hash) ? t : Array(t).to_h { |k| [k, nil] } }
-secret = ->(node) { node.to_s =~ /secrets\s*(\.|\[)|secrets"?=>"?inherit/ }
+secret = ->(node) { node.to_s =~ /\$\{\{((?!\}\}).)*\bsecrets\b/im }
+on_master = ->(cond) { !cond.include?('||') && cond.split('&&').map(&:strip).include?("github.ref == 'refs/heads/master'") }
 
 flows.each do |name, w|
   on = triggers.(w)
@@ -21,7 +22,7 @@ flows.each do |name, w|
   w['jobs'].each do |id, job|
     errors << "#{name}/#{id}: secrets in the job env" if secret.(job['env'])
     errors << "#{name}/#{id}: uses secrets without a master ref condition" \
-      if secret.(job) && !job['if'].to_s.include?("github.ref == 'refs/heads/master'")
+      if secret.(job) && !on_master.(job['if'].to_s)
     errors << "#{name}/#{id}: calls a reusable workflow" if job['uses']
     (job['steps'] || []).each do |s|
       label = "#{name}/#{id}/#{s['name'] || s['uses']}"

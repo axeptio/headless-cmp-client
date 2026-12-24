@@ -27,6 +27,8 @@ jobs:
         run: bash .github/scripts/release/test-bump-version.sh
       - name: Run scripts/test-workflow-rules.sh
         run: bash scripts/test-workflow-rules.sh
+      - name: Run scripts/test-workflow-rules-cases.sh
+        run: bash scripts/test-workflow-rules-cases.sh
       - name: Install git-cliff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,3 +42,5 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
       - name: Run the release script tests
         run: python3 -m unittest discover -s .github/scripts/release
+      - name: Run scripts/test-changelog-rules.sh
+        run: bash scripts/test-changelog-rules.sh
