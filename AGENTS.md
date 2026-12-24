@@ -9,6 +9,16 @@
 - `master` stays the default branch, so `blob/master` links show released content only.
 - After a release, the guide ref in `docs/compatibility.md` is the release tag `vX.Y.Z`, placed on the release pull request's merge commit on `master`. See [Bump the guide](docs/compatibility.md#bump-the-guide).
 
+## Release workflow security
+
+This repository is public: anyone can read the workflows and the run logs, and open a pull request from a fork.
+
+- Only the `publish` job of `create-release-pr.yml` and `auto-release.yml` may read a secret. It declares `environment: release` and runs on `master` only.
+- The `build` job has no secret. `publish` validates its artifact before use and never executes it.
+- Never print, trace or store a token or a key. Pin every action by SHA.
+- `scripts/test-workflow-rules.sh` enforces these rules. When you add a rule, add a case that breaks it to `scripts/test-workflow-rules-cases.sh`.
+- The scripts in `.github/scripts/release/` are shared with axeptio-skills. Only `bump-version.sh`, `test-bump-version.sh`, `test_install.py` and `.github/release-accepted-tags` are specific to this repository.
+
 ## Non-Interactive Shell Commands
 
 **ALWAYS use non-interactive flags** with file operations to avoid hanging on confirmation prompts.

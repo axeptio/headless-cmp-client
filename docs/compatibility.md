@@ -49,4 +49,23 @@ Two workflows prepare and publish each release. A person reviews and merges ever
 - **Late fix:** merge it into `develop`, then run `create-release-pr.yml` again on the same day. The open pull request is updated. On another day, a new pull request opens and the run names the older one: close it.
 - **`develop` is behind `master`:** the run fails. Merge the sync-back pull request, then run it again.
 - **The last release has no tag:** the run fails. Run `auto-release.yml` by hand, then run it again.
+- **`develop` moves during the run:** the run fails, because the release would not match the notes. Run it again.
+- **The tag already exists:** the run continues only if the tag is on the release commit and has the bot's signature. Otherwise it fails and publishes nothing. `.github/release-accepted-tags` lists the only exception, `v0.2.0`, by its full commit SHA.
 - **Turn it off:** delete `.github/release-automation-enabled` on `master`. Both workflows then do nothing.
+
+Each workflow has three jobs, so the code that prepares a release never runs next to a secret.
+
+| Job       | Secrets                        | Does                                                                               |
+| --------- | ------------------------------ | ---------------------------------------------------------------------------------- |
+| `gate`    | None                           | Checks that `.github/release-automation-enabled` exists                            |
+| `build`   | None                           | Computes the version and the notes, and uploads them as the `release` artifact     |
+| `publish` | From the `release` environment | Validates the artifact, then signs, pushes and calls GitHub with a one-hour token  |
+
+The `release` environment accepts runs from `master` only. An administrator sets these values in it, and nowhere else:
+
+| Name                      | Kind     | Value                                                                                  |
+| ------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `RELEASE_APP_CLIENT_ID`   | Variable | Client ID of the GitHub App, installed with contents and pull requests write access    |
+| `RELEASE_APP_PRIVATE_KEY` | Secret   | Private key of the GitHub App                                                          |
+| `RELEASE_GPG_PRIVATE_KEY` | Secret   | The bot's signing key, without a passphrase. Its only email is `RELEASE_BOT_EMAIL`     |
+| `RELEASE_BOT_EMAIL`       | Variable | Email of the bot                                                                       |
