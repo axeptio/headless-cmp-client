@@ -74,6 +74,11 @@ scripts = '.github/scripts/release/'
   end
 end
 
+traced = /\bset\s+([^\n;&|]*\s)?(-[a-z]*x|-[a-z]*o\s+xtrace)|\bxtrace\b|\b(ba|z)?sh\s+(-\S+\s+)*-[a-z]*x|\b(GIT_TRACE\w*|GIT_CURL_VERBOSE|GH_DEBUG)\b/
+Dir["#{root}/.github/scripts/release/*.sh", "#{root}/.github/workflows/*.{yml,yaml}"].sort.each do |f|
+  errors << "#{File.basename(f)}: can print the token in the public logs" if File.read(f) =~ traced
+end
+
 errors.each { |e| puts "FAIL: #{e}" }
 exit 1 if errors.any?
 puts "OK: #{flows.size} workflows follow the release security rules."

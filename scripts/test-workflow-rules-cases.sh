@@ -13,7 +13,7 @@ expect() {
   n=$((n + 1))
   dir="$work/$n"
   mkdir -p "$dir/.github"
-  cp -R "$root/.github/workflows" "$dir/.github/"
+  cp -R "$root/.github/workflows" "$root/.github/scripts" "$dir/.github/"
   if ! (cd "$dir/.github/workflows" && FILE="$file" ruby -e "s = File.read(ENV['FILE']); t = s.dup; $edit; abort 'edit changed nothing' if s == t && File.exist?(ENV['FILE']); File.write(ENV['FILE'], t) if File.exist?(ENV['FILE'])"); then
     printf 'FAIL %s (edit failed)\n' "$reason"
     failures=$((failures + 1))
@@ -54,6 +54,17 @@ expect 'runs code from outside the reviewed scripts' $release 't.sub!("run: .aut
 expect 'runs code from outside the reviewed scripts' $release 't.sub!("run: .automation/.github/scripts/release/check-source.sh", "run: .automation/.github/scripts/release/check-source.sh && npm ci")'
 expect 'runs code from outside the reviewed scripts' $auto 't.sub!("run: .github/scripts/release/create-tag.sh", "run: npm ci")'
 expect 'uses an action that is not allowed with bot secrets' $release 't.sub!(/uses: crazy-max\/ghaction-import-gpg/, "uses: orhun/git-cliff-action")'
+
+push='../scripts/release/publish-pr.sh'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euxo pipefail")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euo pipefail\nset -x")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("set -euo pipefail", "set -euo pipefail -o xtrace")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("env bash", "env -S bash -x")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("git push", "GIT_TRACE=1 git push")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("git push", "GIT_TRACE_CURL=1 git push")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("git push", "GIT_CURL_VERBOSE=1 git push")'
+expect 'publish-pr.sh: can print the token in the public logs' $push 't.sub!("gh pr create", "GH_DEBUG=api gh pr create")'
+expect 'auto-release.yml: can print the token in the public logs' $auto 't.sub!("  SOURCE_BRANCH: develop", "  GH_DEBUG: api\n  SOURCE_BRANCH: develop")'
 
 printf '\n%d case(s), %d failed.\n' "$n" "$failures"
 [ "$failures" -eq 0 ]
