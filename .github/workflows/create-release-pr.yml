@@ -139,6 +139,9 @@ jobs:
           ARTIFACT_DIR: ${{ runner.temp }}/release
         run: .automation/.github/scripts/release/load-artifact.sh
 
+      - name: Check that develop can still be released
+        run: .automation/.github/scripts/release/check-source.sh
+
       - name: Create the release branch
         id: branch
         run: .automation/.github/scripts/release/create-branch.sh

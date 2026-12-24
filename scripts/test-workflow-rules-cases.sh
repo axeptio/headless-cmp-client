@@ -91,6 +91,7 @@ expect 'build: must use only actions/checkout, actions/upload-artifact' $release
 expect 'jobs must be gate, build and publish' $auto 't << "\n  extra:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: x\n"'
 expect 'scripts must run in the reviewed order' $auto 't.sub!("check-release.sh", "resolve-version.sh")'
 expect 'scripts must run in the reviewed order' $release 'pub(t, "bump-version.sh", "install-git-cliff.sh")'
+expect 'create-release-pr.yml/publish: scripts must run in the reviewed order' $release 'pub(t, /      - name: Check that develop can still be released\n.*?\n\n/m, "")'
 expect 'reads another secret: secrets.BOT_GITHUB_TOKEN' $auto 't.sub!("secrets.RELEASE_GPG_PRIVATE_KEY", "secrets.BOT_GITHUB_TOKEN")'
 expect 'the token must cover this repository only' $auto 't.sub!("          repositories: headless-cmp-client\n", "")'
 expect 'the token must cover this repository only' $auto 't.sub!("permission-contents: write", "permission-contents: write\n          permission-administration: write")'

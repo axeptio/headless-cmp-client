@@ -108,7 +108,7 @@ credential = /\bsecrets\b|steps\.token\b|github\.token\b/
   'create-release-pr.yml' => [
     [['develop', nil], [sha, '.automation']], ".automation/#{reviewed}",
     'must check out develop at the root and github.sha in .automation',
-    %w[load-artifact create-branch apply-changelog bump-version import-key git-auth publish-pr remove-key]
+    %w[load-artifact check-source create-branch apply-changelog bump-version import-key git-auth publish-pr remove-key]
   ],
   'auto-release.yml' => [
     [[sha, nil]], reviewed, 'must check out github.sha only',
