@@ -93,6 +93,17 @@ npm install
 npm start        # Expo dev server
 ```
 
+### Release Automation
+
+The scripts in `.github/scripts/release/` and `cliff.toml` are shared with axeptio-skills. Keep them identical there, except `bump-version.sh` and its test.
+
+```bash
+python3 -m unittest discover -s .github/scripts/release   # needs git-cliff, jq and ssh-keygen
+bash .github/scripts/release/test-bump-version.sh
+bash scripts/test-master-source-guard.sh
+bash scripts/test-workflow-rules.sh
+```
+
 ## Key Implementation Requirements
 
 When implementing SDKs, ensure:

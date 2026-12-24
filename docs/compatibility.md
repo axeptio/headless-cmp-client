@@ -48,4 +48,5 @@ Two workflows prepare and publish each release. A person reviews and merges ever
 - **Version:** it comes from the commits since the last tag. A `feat` bumps the minor version, a breaking change the major version, and the other listed types the patch version. `ci`, `test` and `style` commits alone do not start a release.
 - **Late fix:** merge it into `develop`, then run `create-release-pr.yml` again on the same day. The open pull request is updated. On another day, a new pull request opens and the run names the older one: close it.
 - **`develop` is behind `master`:** the run fails. Merge the sync-back pull request, then run it again.
+- **The last release has no tag:** the run fails. Run `auto-release.yml` by hand, then run it again.
 - **Turn it off:** delete `.github/release-automation-enabled` on `master`. Both workflows then do nothing.
