@@ -23,3 +23,5 @@ jobs:
           persist-credentials: false
       - name: Run scripts/test-master-source-guard.sh
         run: bash scripts/test-master-source-guard.sh
+      - name: Run .github/scripts/release/test-bump-version.sh
+        run: bash .github/scripts/release/test-bump-version.sh
