@@ -20,7 +20,7 @@ jobs:
   gate:
     name: Check release-automation-enabled
     if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       enabled: ${{ steps.check.outputs.enabled }}
     steps:
@@ -37,12 +37,11 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-  release:
-    name: Tag, publish and sync back
+  build:
+    name: Read the release
     needs: gate
     if: github.ref == 'refs/heads/master' && needs.gate.outputs.enabled == 'true'
-    runs-on: ubuntu-latest
-    environment: release
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out the triggering commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -51,44 +50,102 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Authenticate git
-        env:
-          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
-        run: .github/scripts/release/git-auth.sh
-
       - name: Read the version and notes from the changelog
         id: version
         env:
           NOTES_FILE: ${{ runner.temp }}/notes.md
         run: .github/scripts/release/resolve-version.sh
 
-      - name: Import the GPG key
-        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
-        with:
-          gpg_private_key: ${{ secrets.BOT_GPG_PRIVATE_KEY }}
-          git_user_signingkey: true
-          git_tag_gpgsign: true
-          git_config_global: true
-          git_committer_name: axeptio-bot
-          git_committer_email: ${{ secrets.BOT_EMAIL }}
-
-      - name: Create the signed tag
+      - name: Prepare the build artifact
         env:
-          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          NOTES_FILE: ${{ runner.temp }}/notes.md
+          ARTIFACT_DIR: ${{ runner.temp }}/release
+        run: .github/scripts/release/save-artifact.sh
+
+      - name: Upload the build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  publish:
+    name: Tag, publish and sync back
+    needs: [gate, build]
+    if: github.ref == 'refs/heads/master' && needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    env:
+      GNUPGHOME: /dev/shm/release-gnupg
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download the build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Validate the build artifact
+        id: artifact
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/release
+        run: .github/scripts/release/load-artifact.sh
+
+      - name: Compare the build artifact with the changelog
+        env:
+          VERSION: ${{ steps.artifact.outputs.version }}
+          NOTES_FILE: ${{ runner.temp }}/release/notes.md
+        run: .github/scripts/release/check-release.sh
+
+      - name: Import the signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          BOT_EMAIL: ${{ vars.RELEASE_BOT_EMAIL }}
+        run: .github/scripts/release/import-key.sh
+
+      - name: Authenticate git
+        run: .github/scripts/release/git-auth.sh
+
+      - name: Create a token for this repository
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: headless-cmp-client
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create or check the signed tag
+        env:
+          GIT_AUTH_TOKEN: ${{ steps.token.outputs.token }}
+          VERSION: ${{ steps.artifact.outputs.version }}
         run: .github/scripts/release/create-tag.sh
 
       - name: Publish the GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
-          NOTES_FILE: ${{ runner.temp }}/notes.md
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          VERSION: ${{ steps.artifact.outputs.version }}
+          NOTES_FILE: ${{ runner.temp }}/release/notes.md
         run: .github/scripts/release/publish-release.sh
 
       - name: Open or update the sync-back PR
         env:
-          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
-          GIT_AUTH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GIT_AUTH_TOKEN: ${{ steps.token.outputs.token }}
+          VERSION: ${{ steps.artifact.outputs.version }}
           ASSIGNEES: rq-axeptio
         run: .github/scripts/release/sync-back.sh
+
+      - name: Remove the signing key
+        if: always()
+        run: .github/scripts/release/remove-key.sh
