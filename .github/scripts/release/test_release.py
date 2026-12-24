@@ -172,6 +172,28 @@ class CheckSource(Repo):
         self.git("tag", "v1.1.0", "main")
         self.assertEqual(self.run_script("check-source.sh"), {"has_changes": "true"})
 
+    def test_refuses_a_version_tag_that_would_hide_changes(self):
+        self.commit("chore: update changelog for v1.1.0", CHANGELOG_md=LOG)
+        self.merge_to_main()
+        self.git("tag", "v1.1.0")
+        hotfix = self.commit("fix: hotfix")
+        self.git("push", "-q", "origin", "main")
+        self.git("checkout", "-q", "develop")
+        late = self.commit("fix: late")
+        self.git("merge", "-q", "--no-ff", "main", "-m", "sync")
+        head = self.commit("fix: a")
+        self.assertEqual(self.run_script("check-source.sh"), {"has_changes": "true"})
+        for tag, sha in (("v1.2.0", "HEAD~1"), ("v1.0.9", "HEAD"), ("v9.0.0", late), ("v1.2.0", hotfix),
+                         ("v1.2.0-rc.1", "HEAD"), ("v9.0.0", "v1.1.0")):
+            with self.subTest(tag=tag, sha=sha):
+                self.git("tag", tag, sha)
+                self.assertEqual(self.run_script("check-source.sh", code=1), {})
+                self.assertIn(f"::error::Unexpected version tag: {tag}.", self.log)
+                self.git("tag", "-d", tag)
+        self.git("tag", "-f", "v1.1.0", head)
+        self.assertEqual(self.run_script("check-source.sh", code=1), {})
+        self.assertIn("::error::", self.log)
+
 
 class CreateBranch(Repo):
     def test_creates_the_dated_branch_at_the_source(self):

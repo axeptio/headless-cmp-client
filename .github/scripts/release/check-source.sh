@@ -16,6 +16,19 @@ if git cat-file -e "origin/$TARGET_BRANCH:CHANGELOG.md" 2>/dev/null; then
     echo "::error::$last is released on $TARGET_BRANCH but not tagged. Run the auto-release workflow first."
     exit 1
   fi
+  if [ -n "$last" ]; then
+    if ! git merge-base --is-ancestor "refs/tags/$last" "origin/$TARGET_BRANCH"; then
+      echo "::error::Tag $last is not on $TARGET_BRANCH. Check who moved it."
+      exit 1
+    fi
+    newer="$(git tag --list 'v[0-9]*' --merged HEAD --no-merged "refs/tags/$last")"
+    same="$(git tag --list 'v[0-9]*' --points-at "refs/tags/$last^{commit}")"
+    stray="$(printf '%s\n' "$newer" "$same" | awk -v last="$last" 'NF && $0 != last' | paste -sd ' ' -)"
+    if [ -n "$stray" ]; then
+      echo "::error::Unexpected version tag: $stray. The last release is $last, so it would hide changes. Check who created it."
+      exit 1
+    fi
+  fi
 fi
 
 if [ "$ahead" -eq 0 ]; then
