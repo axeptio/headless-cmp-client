@@ -271,7 +271,16 @@ Follow [Consent workflow](../getting-started/consent-workflow.md) for when to sh
 
 The look of the screens comes from the back office only: colours, texts, images and layout. The SDK has no theme setting in code. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout).
 
+From SDK 1.6.0:
+
+- **Toggle all.** A Brands category shows its "Toggle all" switch only when the option is on for that step in the back office, and the category has a vendor the user can switch. Earlier versions showed it without checking the option. To keep the switch, turn the option on. Each vendor keeps its own switch, and the Google Consent Mode step keeps its "Toggle all".
+- **Category image size.** On the choices screen, each Brands category image is drawn at the size set in the back office: small (38 dp), medium (46 dp) or large (57 dp). Without a size, it is large, as before. The image is never cropped.
+
+The switch option and the image size need mobile API 0.29.0 or later. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout) for the fields.
+
 From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered. From SDK 1.7.0, the flow also skips it when none of the requested permission types is available on the device. See [Permission types by Android version](#permission-types-by-android-version).
+
+A denied permission counts as answered. Closing the step without answering the system prompt does not, so the step shows again on reopen. `showPermissionsScreen()` always shows the step. The iOS SDK follows the same rule from 1.6.0.
 
 Call the `show*` methods only after `initialize()`. Calling one earlier throws `SdkNotInitializedException`.
 
