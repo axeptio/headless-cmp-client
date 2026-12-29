@@ -73,13 +73,16 @@ This section applies to SDK versions after 1.6.0. Each `AxeptioPermission` type 
 | `Bluetooth`            | 26 to 30         | `BLUETOOTH`, `BLUETOOTH_ADMIN` and `ACCESS_FINE_LOCATION`                                      |
 | `Bluetooth`            | 31 or later      | `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT`                                                       |
 | `BodySensors` (health) | 26 to 35         | `BODY_SENSORS`                                                                                 |
-| `BodySensors` (health) | 36 or later      | `health.READ_HEART_RATE` and `BODY_SENSORS`                                                    |
+| `BodySensors` (health) | 36 or later      | `BODY_SENSORS` or `health.READ_HEART_RATE`, by `targetSdk` (see below)                         |
 
 The other types use the same permissions on every version.
 
-- **Types that are not available:** Android grants notifications and motion at install on those versions. The SDK leaves their cards out and reports no error. If no card is left, the consent flow skips the permissions step.
+- **Types that are not available:** those versions have no runtime permission to request: notifications are allowed by default, and motion needs no permission. The SDK leaves their cards out and reports no error. If no card is left, the consent flow skips the permissions step.
 - **Bluetooth below API 31:** the system asks for the location only. The answer also counts for the `LocationFine` card.
 - **Manifest:** if your app supports the older versions, declare their permissions too. Set `android:maxSdkVersion` to `32` for `READ_EXTERNAL_STORAGE`, and to `30` for `BLUETOOTH` and `BLUETOOTH_ADMIN`. Do not limit `ACCESS_FINE_LOCATION` if you also use `LocationFine`.
+- **Health from API 36:** the SDK requests both names, and the system asks for the one your app declares. It depends on your `targetSdk`:
+  - `targetSdk` 35 or lower: declare `BODY_SENSORS` only, without `android:maxSdkVersion`.
+  - `targetSdk` 36 or later: declare `BODY_SENSORS` with `android:maxSdkVersion="35"`, and `android.permission.health.READ_HEART_RATE`. Android also requires an activity that shows your privacy policy. It must handle `android.intent.action.VIEW_PERMISSION_USAGE` in the `android.intent.category.HEALTH_PERMISSIONS` category. See the [Android 16 behaviour changes](https://developer.android.com/about/versions/16/behavior-changes-16).
 
 ## Initialise
 
