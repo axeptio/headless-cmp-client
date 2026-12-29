@@ -20,7 +20,7 @@ This guide covers:
 - An Axeptio project set up for mobile in the back-office. See [Onboarding](../getting-started/onboarding.md).
 - A bearer token for the project. See [Credentials](../getting-started/credentials.md).
 - A project ID, and a configuration ID (`configId`) if you pin one. See [Identifiers](../getting-started/identifiers.md).
-- Android 8.0 (API 26) or later, `minSdk 26`, with an SDK version after 1.6.0. For older SDK versions, see [Minimum Android version](../compatibility.md#minimum-android-version). Some permission types are not available on every Android version: see [Permission types by Android version](#permission-types-by-android-version).
+- Android 8.0 (API 26) or later, `minSdk 26`, with SDK 1.7.0 or later. For older SDK versions, see [Minimum Android version](../compatibility.md#minimum-android-version). Some permission types are not available on every Android version: see [Permission types by Android version](#permission-types-by-android-version).
 - `compileSdk 36` or later, JDK 21, and Kotlin 2.2 or later.
 - A staging host for testing, selected with `environment = AxeptioEnvironment.Staging` in debug builds only. Use production for live data.
 
@@ -60,7 +60,7 @@ Minification needs no extra configuration. The SDK ships its own R8 rules.
 
 ### Permission types by Android version
 
-This section applies to SDK versions after 1.6.0. Each `AxeptioPermission` type uses the permission names of the Android version the device runs. These types change with the version:
+This section applies to SDK 1.7.0 or later. Each `AxeptioPermission` type uses the permission names of the Android version the device runs. These types change with the version:
 
 | Type                   | Device API level | Android permissions                                                                            |
 | ---------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
@@ -271,7 +271,7 @@ Follow [Consent workflow](../getting-started/consent-workflow.md) for when to sh
 
 The look of the screens comes from the back office only: colours, texts, images and layout. The SDK has no theme setting in code. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout).
 
-From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered. In SDK versions after 1.6.0, the flow also skips it when none of the requested permission types is available on the device. See [Permission types by Android version](#permission-types-by-android-version).
+From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered. From SDK 1.7.0, the flow also skips it when none of the requested permission types is available on the device. See [Permission types by Android version](#permission-types-by-android-version).
 
 Call the `show*` methods only after `initialize()`. Calling one earlier throws `SdkNotInitializedException`.
 

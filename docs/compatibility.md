@@ -16,7 +16,7 @@ The last row is the current guide. To check the mobile API version a host runs, 
 
 | Android SDK       | Minimum Android version |
 | ----------------- | ----------------------- |
-| after 1.6.0       | Android 8.0 (API 26)    |
+| 1.7.0 or later    | Android 8.0 (API 26)    |
 | 1.6.0 and earlier | Android 13 (API 33)     |
 
 Some permission types are not available on older Android versions. See [Permission types by Android version](./guides/native-android.md#permission-types-by-android-version).
