@@ -11,7 +11,7 @@ The API does not check how your screens look or behave. Compliance with your reg
 | First layer (welcome) | `GET /mobile/vendors/{projectId}/{configId}/categories`        | `welcomingScreen.topTitle`, `title`, `subtitle`, `description`, `picture`               |
 | Purpose steps         | Same response, `categories[]`                                  | `title`, `subtitle`, `description`, `image`, `count`, `vendors[]`, `layout`, `readOnly` |
 | Vendor rows           | `GET /mobile/vendors/{projectId}/{configId}`                   | Logo, `title`, `description`, and a switch keyed on `name`                              |
-| Terms                 | `GET /mobile/terms/{projectId}/{configId}`, PDF at `/pdf`      | Published terms text, or a PDF link                                                     |
+| Terms                 | `GET /mobile/terms/{projectId}/{configId}`, PDF at `/pdf`      | `content.sections[].blocks[]`, or a PDF link from `pdfUrl`                              |
 | TCF notice            | `GET /mobile/tcf/configurations/...`, `/tcf/standard-info/...` | `purposes`, `stacks`, `specialFeatures`, `vendors`, `publisherRestrictions`             |
 | TCF labels            | `GET /mobile/tcf/texts?lang=xx`                                | Button and UI strings, plus reference texts                                             |
 

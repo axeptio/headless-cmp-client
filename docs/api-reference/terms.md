@@ -32,34 +32,85 @@ curl "https://headless-api.axeptio.tech/mobile/terms/YOUR_PROJECT_ID/YOUR_CONFIG
 
 ```json
 {
-  "projectId": "507f1f77bcf86cd799439011",
-  "identifier": "6859079473219bcbb8435079",
-  "language": "en",
-  "tag": "latest",
-  "versionName": "2025-06 terms",
-  "publishedAt": "2025-06-01T12:00:00.000Z",
-  "pdfUrl": "https://…/terms.pdf",
+  "projectId": "6ae9b8d79ab64db51678bfad",
+  "identifier": "6b3391b0e45b621043c7e705",
+  "language": null,
+  "tag": "0.0.1",
+  "versionName": null,
+  "publishedAt": "2026-12-29T10:55:44.178Z",
+  "pdfUrl": "https://client.axept.io/content/6ae9b8d79ab64db51678bfad/contracts/6b3391b0e45b621043c7e705/0.0.1.pdf",
   "content": {
     "strings": {},
     "sections": [
-      { "id": "intro", "title": "Introduction", "body": "…" }
+      {
+        "uid": "21f5750e-4dd5-4e46-a149-7c979f95cea4",
+        "title": "1. Lorem ipsum dolor [Niveau 2]",
+        "name": "1-lorem-ipsum-dolor-niveau-2",
+        "blocks": [
+          {
+            "uid": "34f4b74d-994f-4f28-a7f0-d337bc296363",
+            "type": "title",
+            "content": "1. Lorem ipsum dolor <em>[Niveau 2]</em>"
+          },
+          {
+            "uid": "ec717116-587f-4676-80ee-08552e0a8e59",
+            "type": "image",
+            "content": {
+              "src": "https://axeptio.imgix.net/2026/12/3d082aeb-dac0-4480-af05-71019b8e7749.png",
+              "hash": "47e1970cd08993dc5284bc5dfd89619596c443491c2b4f7aa170c6f41eca8e2e"
+            }
+          },
+          {
+            "uid": "ae6f2595-ade9-4763-840b-7d307fe9d579",
+            "type": "richText",
+            "content": "<p>Morbi vel diam nulla facilisi : </p>"
+          }
+        ]
+      }
     ]
   }
 }
 ```
+
+Captured from production, then shortened: it shows the first of six sections, and three of that
+section's 14 blocks. The values shown are unchanged.
 
 **Field notes:**
 
 | Field | Description |
 |-------|-------------|
 | `identifier` | The `configId` these terms belong to |
-| `language` | Language of the published content |
-| `tag` | The version tag that was served (echoes your `?tag=`, or `latest`) |
-| `versionName` | Human-readable version label from the back-office |
+| `language` | Language of the published content. `null` when the published version carries none |
+| `tag` | The published version that was served, such as `0.0.1`. A request for `latest` returns the version it resolves to |
+| `versionName` | Human-readable version label from the back-office. `null` when none was entered |
 | `publishedAt` | When this version was published |
-| `pdfUrl` | Source PDF, if one was published. May be an empty string |
+| `pdfUrl` | URL of the PDF for this version. `null` when none was published |
 | `content.strings` | Key/value UI labels; `{}` when none are published |
-| `content.sections` | Ordered sections, each `{ id, title, body }`; `[]` when none are published |
+| `content.sections` | Ordered sections; `[]` when none are published |
+
+**Section fields:**
+
+| Field | Description |
+|-------|-------------|
+| `uid` | Unique section identifier |
+| `title` | Section heading, as plain text |
+| `name` | Slug of the section |
+| `blocks` | Ordered content blocks, each `{ uid, type, content }`, some with `options` |
+
+A section can also carry the display settings `displayInToC` and `excludeFromPdf`.
+
+**Block types:**
+
+| `type` | `content` |
+|--------|-----------|
+| `title` | String, can contain HTML |
+| `richText` | HTML string. `<p></p>` is an empty paragraph |
+| `image` | Object with the image URL in `src` |
+| `linkToSection` | Object with the link label in `text`. `options.href` holds the `uid` of the target section |
+| `spacer` | Empty object |
+
+Render the blocks in order, and skip any `type` you do not handle. There is no `body` field: the
+text of a section is in its blocks.
 
 **Responses:** `200` content, `401` unauthorized, `404` not found, `502` upstream unavailable
 
