@@ -20,7 +20,7 @@ This guide covers:
 - An Axeptio project set up for mobile in the back-office. See [Onboarding](../getting-started/onboarding.md).
 - A bearer token for the project. See [Credentials](../getting-started/credentials.md).
 - A project ID, and a configuration ID (`configId`) if you pin one. See [Identifiers](../getting-started/identifiers.md).
-- Android 13 (API 33) or later. `minSdk 33`.
+- Android 8.0 (API 26) or later, `minSdk 26`, with an SDK version after 1.6.0. For older SDK versions, see [Minimum Android version](../compatibility.md#minimum-android-version). Some permission types are not available on every Android version: see [Permission types by Android version](#permission-types-by-android-version).
 - `compileSdk 36` or later, JDK 21, and Kotlin 2.2 or later.
 - A staging host for testing, selected with `environment = AxeptioEnvironment.Staging` in debug builds only. Use production for live data.
 
@@ -57,6 +57,29 @@ The SDK declares the `INTERNET` permission. Gradle merges it into your app.
 If you ask the SDK to manage Android runtime permissions, declare each matching permission in `AndroidManifest.xml`. See the [SDK README](https://github.com/axeptio/native-android-sdk#requesting-android-runtime-permissions) for the table.
 
 Minification needs no extra configuration. The SDK ships its own R8 rules.
+
+### Permission types by Android version
+
+This section applies to SDK versions after 1.6.0. Each `AxeptioPermission` type uses the permission names of the Android version the device runs. These types change with the version:
+
+| Type                   | Device API level | Android permissions                                                                            |
+| ---------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `Notifications`        | 26 to 32         | Not available: no card                                                                         |
+| `Notifications`        | 33 or later      | `POST_NOTIFICATIONS`                                                                           |
+| `Fitness` (motion)     | 26 to 28         | Not available: no card                                                                         |
+| `Fitness` (motion)     | 29 or later      | `ACTIVITY_RECOGNITION`                                                                         |
+| `PhotoLibrary`         | 26 to 32         | `READ_EXTERNAL_STORAGE`                                                                        |
+| `PhotoLibrary`         | 33 or later      | `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO`, plus `READ_MEDIA_VISUAL_USER_SELECTED` from API 34 |
+| `Bluetooth`            | 26 to 30         | `BLUETOOTH`, `BLUETOOTH_ADMIN` and `ACCESS_FINE_LOCATION`                                      |
+| `Bluetooth`            | 31 or later      | `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT`                                                       |
+| `BodySensors` (health) | 26 to 35         | `BODY_SENSORS`                                                                                 |
+| `BodySensors` (health) | 36 or later      | `health.READ_HEART_RATE` and `BODY_SENSORS`                                                    |
+
+The other types use the same permissions on every version.
+
+- **Types that are not available:** Android grants notifications and motion at install on those versions. The SDK leaves their cards out and reports no error. If no card is left, the consent flow skips the permissions step.
+- **Bluetooth below API 31:** the system asks for the location only. The answer also counts for the `LocationFine` card.
+- **Manifest:** if your app supports the older versions, declare their permissions too. Set `android:maxSdkVersion` to `32` for `READ_EXTERNAL_STORAGE`, and to `30` for `BLUETOOTH` and `BLUETOOTH_ADMIN`. Do not limit `ACCESS_FINE_LOCATION` if you also use `LocationFine`.
 
 ## Initialise
 
@@ -245,7 +268,7 @@ Follow [Consent workflow](../getting-started/consent-workflow.md) for when to sh
 
 The look of the screens comes from the back office only: colours, texts, images and layout. The SDK has no theme setting in code. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout).
 
-From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered.
+From SDK 1.5.0, reopening the flow skips the permissions step once every permission is answered. In SDK versions after 1.6.0, the flow also skips it when none of the requested permission types is available on the device. See [Permission types by Android version](#permission-types-by-android-version).
 
 Call the `show*` methods only after `initialize()`. Calling one earlier throws `SdkNotInitializedException`.
 

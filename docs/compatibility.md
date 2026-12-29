@@ -12,6 +12,15 @@ The guide is read from `master`, which holds released content only. Each row nam
 
 The last row is the current guide. To check the mobile API version a host runs, call `GET /mobile/changelog`. See [Changelog](./api-reference/changelog.md).
 
+## Minimum Android version
+
+| Android SDK       | Minimum Android version |
+| ----------------- | ----------------------- |
+| after 1.6.0       | Android 8.0 (API 26)    |
+| 1.6.0 and earlier | Android 13 (API 33)     |
+
+Some permission types are not available on older Android versions. See [Permission types by Android version](./guides/native-android.md#permission-types-by-android-version).
+
 ## Legacy SDKs
 
 The legacy SDKs came before the native SDKs and the headless API. Each one has an LTS version: its last version. Every older version is deprecated. See [Legacy SDKs](./guides/legacy-sdks.md) for what each status means and where to move.
