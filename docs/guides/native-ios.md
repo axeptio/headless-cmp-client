@@ -39,7 +39,7 @@ Or add it to a `Package.swift` manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/axeptio/native-ios-sdk.git", from: "1.5.0"),
+    .package(url: "https://github.com/axeptio/native-ios-sdk.git", from: "1.6.0"),
 ],
 ```
 
@@ -114,6 +114,12 @@ From SDK 1.5.0:
 - To reopen only the cookie choices, for example from a privacy settings button, pass `.cookieOnly`. It never shows the ATT or permission steps, and saves the choice even while ATT is not answered. If you `switch` over `RootEntryPointType`, add `@unknown default` so new cases don't break your build.
 - `.all` and `.cookieAndAttOnly` show the ATT pre-screen only while the ATT status is not determined. Once the user has answered, reopening skips it.
 
+From SDK 1.6.0, `.all` shows the permissions step only while a requested permission is not answered:
+
+- Granted, denied, restricted and partial all count as answered, also when the user changed the permission in Settings.
+- Closing the step without answering the system prompt does not count, so the step shows again on reopen.
+- `.permissionsOnly` always shows the step.
+
 To react to the status as it changes, read `consentStatus`:
 
 ```swift
@@ -136,6 +142,13 @@ Retry `configFetchFailed` with the policy of [Retry after ConfigFetchFailed](./n
 Follow [Consent workflow](../getting-started/consent-workflow.md) for when to show the flow, and [Screens](../ui/screens.md) and [Accessibility](../ui/accessibility.md) for the screen content.
 
 The look of the screens comes from the back office only: colours, texts, images and layout. The SDK has no theme setting in code. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout).
+
+From SDK 1.6.0:
+
+- **Toggle all.** A Brands category shows its "Toggle all" switch only when the option is on for that step in the back office, and the category has a vendor the user can switch. Earlier versions showed it without checking the option. To keep the switch, turn the option on. Each vendor keeps its own switch, and the Google Consent Mode step keeps its "Toggle all".
+- **Category image size.** On the choices screen, each Brands category image is drawn at the size set in the back office: small (38 pt), medium (46 pt) or large (57 pt). Without a size, it is large, as before. The image is never cropped.
+
+The switch option and the image size need mobile API 0.29.0 or later. See [Labels, images and layout](../ui/screens.md#labels-images-and-layout) for the fields.
 
 ## Read and share consent
 

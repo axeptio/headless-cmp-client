@@ -89,18 +89,20 @@ Each `parameters[]` entry has `type`, `title`, `description`, `policyUrl` and `m
 
 ## Labels, images and layout
 
-Mobile API 0.28.0 adds or extends these fields. Treat each one as optional and keep your own default. Check `GET /mobile/changelog` for the version that added each field.
+Mobile API 0.28.0 adds or extends these fields, unless a later version is given. Treat each one as optional and keep your own default. Check `GET /mobile/changelog` for the version that added each field.
 
 From the categories endpoints (`GET /mobile/vendors/{projectId}/{configId}/categories` and `GET /mobile/vendors/{projectId}/categories`), Brands only:
 
 - **Top title.** `welcomingScreen.topTitle` (`string | null`) is shown above the title, as on the web widget. A missing value is the template default in the configuration language. `null` means show nothing. `GET /mobile/tcf/configurations/{projectId}/{configId}` serves it too for a Brands `configId`.
 - **Asset URLs.** A Brands illustration set to a back-office asset name is served as an `https` URL in `categories[].image` and `welcomingScreen.picture`. An unknown name still returns `null`.
+- **Toggle all switch.** `categories[].showToggleAllSwitch` (`boolean | null`, from 0.29.0) says whether the category shows a switch that turns all its vendors on or off. Show the switch only when it is `true`.
+- **Category image size.** `categories[].imageSize` (from 0.29.0) is `small`, `medium` or `large`. When it is absent, use `large`.
 
 From `GET /mobile/configurations/{projectId}`, per configuration:
 
 - **Button labels.** `buttons` holds the labels set in the back office, one key per label, on each `configurations[]` entry. Brands keys include `acceptAll`, `dismiss`, `configure`, `continueWithoutConsent`, `nextStep`, `prevStep` and `toggleAll`. `dismiss` labels Reject all, for example "No, thanks". `continueWithoutConsent` labels the continue-without-consent control. TCF configurations carry `manageCookies`. Show the served label when it is present, and your own label otherwise.
 - **Welcome header.** `headerMedia` is an `https` image URL for the top of the welcome screen, with `headerMediaAltText` as its alternative text. `headerMediaType` is always `image`, and is present only with `headerMedia`. Videos are not served yet.
-- **Illustration size.** `imageSize` is `small`, `medium` or `large`.
+- **Welcome illustration size.** `imageSize` is `small`, `medium` or `large`.
 - **Purpose illustrations.** `showPurposeIllustrations` (boolean) says whether the welcome screen shows an illustration next to each purpose. It is omitted when the back office has not set it.
 - **Dismiss expiry.** `discardConsentExpiration` is `page`, `session`, `days` or `sameAsAccept`. Any other value is omitted. `discardConsentExpirationDays` is a positive integer, also when the back office stores it as a digit string.
 When a welcome setting is absent, apply the back-office default: `true` for `allowOptOut`, `sameWeightForAcceptAndRejectButtons` and `showPurposes`, `false` for `showContinueWithoutConsent`, `top` for `discardConsentPosition` and `session` for `discardConsentExpiration`.
